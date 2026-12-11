@@ -16,6 +16,25 @@ interface FrameProps {
   roughness?: number
   strokeWidth?: number
   bowing?: number
+  /** raio dos cantos em px (o traço continua levemente à mão) */
+  radius?: number
+}
+
+/** Retângulo de cantos arredondados como path com arcos (o roughjs converte os arcos em curvas). */
+function roundedRectPath(x: number, y: number, w: number, h: number, radius: number): string {
+  const r = Math.max(0, Math.min(radius, w / 2, h / 2))
+  return [
+    `M ${x + r} ${y}`,
+    `L ${x + w - r} ${y}`,
+    `A ${r} ${r} 0 0 1 ${x + w} ${y + r}`,
+    `L ${x + w} ${y + h - r}`,
+    `A ${r} ${r} 0 0 1 ${x + w - r} ${y + h}`,
+    `L ${x + r} ${y + h}`,
+    `A ${r} ${r} 0 0 1 ${x} ${y + h - r}`,
+    `L ${x} ${y + r}`,
+    `A ${r} ${r} 0 0 1 ${x + r} ${y}`,
+    'Z'
+  ].join(' ')
 }
 
 /**
@@ -23,7 +42,13 @@ interface FrameProps {
  * (ResizeObserver). A cor vem de `color` no CSS (currentColor), então o tema
  * troca sem redesenhar. O pai precisa de `position: relative`.
  */
-export function RoughFrame({ seed, roughness = 1.1, strokeWidth = 1.6, bowing = 1 }: FrameProps): React.JSX.Element {
+export function RoughFrame({
+  seed,
+  roughness = 1.1,
+  strokeWidth = 1.6,
+  bowing = 1,
+  radius = 8
+}: FrameProps): React.JSX.Element {
   const ref = useRef<SVGSVGElement>(null)
   useLayoutEffect(() => {
     const svg = ref.current
@@ -45,7 +70,7 @@ export function RoughFrame({ seed, roughness = 1.1, strokeWidth = 1.6, bowing = 
       svg.setAttribute('viewBox', `0 0 ${w} ${h}`)
       const rc = rough.svg(svg)
       svg.appendChild(
-        rc.rectangle(2, 2, w - 4, h - 4, {
+        rc.path(roundedRectPath(2, 2, w - 4, h - 4, radius), {
           seed: numSeed,
           roughness,
           bowing,
@@ -59,7 +84,7 @@ export function RoughFrame({ seed, roughness = 1.1, strokeWidth = 1.6, bowing = 
     const ro = new ResizeObserver(draw)
     ro.observe(parent)
     return () => ro.disconnect()
-  }, [seed, roughness, strokeWidth, bowing])
+  }, [seed, roughness, strokeWidth, bowing, radius])
   return <svg ref={ref} className="hb-rough" aria-hidden="true" />
 }
 

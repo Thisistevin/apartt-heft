@@ -1,12 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import type { BoardCard } from '@shared/types'
 import { extractWikilinks } from '@shared/types'
+import { fontOption } from '@shared/palette'
+import type { FontKey } from '@shared/palette'
+import { ColorPicker } from './ColorPicker'
+import { FontChoices } from './FontChoices'
 import { LABEL_COLORS, labelName } from './labels'
 import { RoughCheck, RoughFrame } from './Rough'
 
 interface Props {
   card: BoardCard
   listTitle: string
+  /** fonte herdada pelo cartão (a do board) */
+  boardFont: FontKey
+  /** onde desenhar o modal; sem ele, desenha no lugar */
+  portal?: HTMLElement | null
   linkTargets: string[]
   onChange: (patch: Partial<BoardCard>) => void
   onDelete: () => void
@@ -20,6 +29,8 @@ const OPEN_LINK_RE = /\[\[([^\[\]\n]*)$/
 export default function CardModal({
   card,
   listTitle,
+  boardFont,
+  portal,
   linkTargets,
   onChange,
   onDelete,
@@ -87,7 +98,7 @@ export default function CardModal({
     onChange({ labels: next.length ? next : undefined })
   }
 
-  return (
+  const modal = (
     <div
       className="hb-overlay"
       onMouseDown={(e) => {
@@ -101,8 +112,14 @@ export default function CardModal({
         }
       }}
     >
-      <div className="hb-modal" role="dialog" aria-modal="true" aria-label="Editar cartão">
-        <RoughFrame seed={`modal-${card.id}`} roughness={1.3} strokeWidth={1.8} />
+      <div
+        className="hb-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Editar cartão"
+        style={{ fontFamily: fontOption(card.font ?? boardFont).css }}
+      >
+        <RoughFrame seed={`modal-${card.id}`} roughness={1.1} strokeWidth={1.7} radius={12} />
         <div className="hb-modal-inner">
           <div className="hb-modal-head">
             <span className="hb-modal-in">na lista “{listTitle}”</span>
@@ -204,6 +221,17 @@ export default function CardModal({
             </div>
           )}
 
+          <span className="hb-field-label">Cor do cartão</span>
+          <ColorPicker value={card.color} onChange={(color) => onChange({ color })} label="Cor do cartão" />
+
+          <span className="hb-field-label">Fonte do cartão</span>
+          <FontChoices
+            value={card.font}
+            docFont={boardFont}
+            onChange={(font) => onChange({ font })}
+            defaultLabel="Padrão do board"
+          />
+
           <span className="hb-field-label">Etiquetas</span>
           <div className="hb-labels-pick">
             {LABEL_COLORS.map(({ color, name }) => {
@@ -259,4 +287,5 @@ export default function CardModal({
       </div>
     </div>
   )
+  return portal ? createPortal(modal, portal) : modal
 }

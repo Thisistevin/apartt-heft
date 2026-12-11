@@ -5,6 +5,12 @@
 @font-face { font-family: "Excalifont"; font-display: swap; src: url("/fonts/Excalifont/Excalifont-Regular-be310b9bcd4f1a43f571c46df7809174.woff2") format("woff2"); unicode-range: U+100-130,U+132-137,U+139-149,U+14c-151,U+154-17e,U+192,U+1fc-1ff,U+218-21b,U+237,U+1e80-1e85,U+1ef2-1ef3,U+2113; }
 @font-face { font-family: "Excalifont"; font-display: swap; src: url("/fonts/Excalifont/Excalifont-Regular-623ccf21b21ef6b3a0d87738f77eb071.woff2") format("woff2"); unicode-range: U+300-301,U+303; }
 
+/* Comum (Nunito) e Terminal (Comic Shanns): mesmas famílias que o Excalidraw usa nos textos do canvas. */
+@font-face { font-family: "Nunito"; font-display: swap; font-weight: 500; src: url("/fonts/Nunito/Nunito-Regular-XRXI3I6Li01BKofiOc5wtlZ2di8HDIkhdTQ3j6zbXWjgeg.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Nunito"; font-display: swap; font-weight: 500; src: url("/fonts/Nunito/Nunito-Regular-XRXI3I6Li01BKofiOc5wtlZ2di8HDIkhdTo3j6zbXWjgevT5.woff2") format("woff2"); unicode-range: U+0100-02AF,U+0304,U+0308,U+0329,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20CF,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Comic Shanns"; font-display: swap; src: url("/fonts/ComicShanns/ComicShanns-Regular-279a7b317d12eb88de06167bd672b4b4.woff2") format("woff2"); unicode-range: U+20-7e,U+a1-a6,U+a8,U+ab-ac,U+af-b1,U+b4,U+b8,U+bb-bc,U+bf-cf,U+d1-d7,U+d9-de,U+e0-ef,U+f1-f7,U+f9-ff,U+131,U+152-153,U+2c6,U+2da,U+2dc,U+2013-2014,U+2018-201a,U+201c-201d,U+2020-2022,U+2026,U+2039-203a,U+2044,U+20ac,U+2191,U+2193,U+2212; }
+@font-face { font-family: "Comic Shanns"; font-display: swap; src: url("/fonts/ComicShanns/ComicShanns-Regular-fcb0fc02dcbee4c9846b3e2508668039.woff2") format("woff2"); unicode-range: U+100-10f,U+112-125,U+128-130,U+134-137,U+139-13c,U+141-148,U+14c-151,U+154-161,U+164-165,U+168-17f,U+1bf,U+1f7,U+218-21b,U+237,U+1e80-1e85,U+1ef2-1ef3,U+a75b; }
+
 .heft-visual {
   --hv-bg: var(--bg, #fbfaf7);
   --hv-elev: var(--bg-elev, #ffffff);
@@ -31,17 +37,50 @@
 
 .hv-canvas { position: absolute; inset: 0; }
 .hv-canvas .excalidraw { height: 100%; }
+/* Modais dos cartões: fora do Excalidraw (sem escala de zoom), por cima de tudo. */
+.hv-portal { position: absolute; inset: 0; z-index: 30; pointer-events: none; }
+.hv-portal > * { pointer-events: auto; }
+
+/* Botão "Board" ao lado dos controles do Excalidraw */
+.hv-add-board {
+  display: inline-flex; align-items: center; gap: 6px; height: 2.25rem; padding: 0 0.75rem; margin-inline-start: 0.5rem;
+  font: inherit; font-size: 0.875rem; font-weight: 600; cursor: pointer;
+  color: var(--color-on-surface, var(--text-primary-color, #1b1b1f));
+  background: var(--island-bg-color, #fff); border: 0; border-radius: var(--border-radius-lg, 0.5rem);
+  box-shadow: var(--shadow-island, 0 0 0 1px rgba(0, 0, 0, 0.08));
+}
+.hv-add-board:hover { background: var(--button-hover-bg, #f1f0ff); }
+.hv-add-board:active { filter: brightness(0.95); }
 .hv-loading {
   height: 100%; display: grid; place-items: center;
   font-family: var(--hv-hand); color: var(--hv-muted); font-size: 18px;
 }
 
-/* ---------- Board ---------- */
-.hb-board { position: absolute; inset: 0; font-family: var(--hv-hand); }
+/* ---------- Board (dentro do elemento embeddable do canvas) ---------- */
+.hb-board {
+  position: relative; width: 100%; height: 100%; box-sizing: border-box;
+  display: flex; flex-direction: column; overflow: hidden; border-radius: 14px; text-align: left;
+  background: var(--hv-elev); color: var(--hv-fg); font-family: var(--hv-hand);
+  --hv-bg: var(--bg, #fbfaf7); --hv-elev: var(--bg-elev, #ffffff); --hv-sunken: var(--bg-sunken, #f1efe9);
+  --hv-fg: var(--fg, #1e1e1e); --hv-muted: var(--fg-muted, #6b6b6b); --hv-border: var(--border, #d5d2c8);
+  --hv-accent: var(--accent, #6965db); --hv-accent-fg: var(--accent-fg, #ffffff); --hv-danger: var(--danger, #e03131);
+  --hv-shadow: var(--shadow, 0 6px 24px rgba(0, 0, 0, 0.18));
+}
+.hb-board > .hb-rough { color: var(--hv-fg); opacity: 0.75; z-index: 1; }
+.hb-board-head {
+  position: relative; flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 14px 0 20px;
+}
+.hb-board-title {
+  flex: 1; min-width: 0; font: inherit; font-size: 24px; line-height: 1.2; color: inherit;
+  background: transparent; border: 0; border-bottom: 1.5px dashed transparent; border-radius: 4px; padding: 0 4px; outline: none;
+}
+.hb-board-title:hover { border-bottom-color: var(--hv-border); }
+.hb-board-title:focus { border-bottom-color: var(--hv-accent); }
+.hb-board-title::placeholder { color: var(--hv-muted); }
 .hb-lists {
-  height: 100%; box-sizing: border-box;
-  display: flex; align-items: flex-start; gap: 14px;
-  padding: 20px 24px 24px;
+  flex: 1; min-height: 0; box-sizing: border-box;
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 10px 18px 18px;
   overflow: auto hidden;
 }
 
@@ -64,12 +103,13 @@
 
 /* lista */
 .hb-list {
-  position: relative; flex: none; width: 284px; max-height: 100%;
+  position: relative; flex: none; width: 260px; max-height: 100%;
   display: flex; flex-direction: column; box-sizing: border-box;
-  background: var(--hv-sunken); border-radius: 6px; padding: 8px;
+  background: linear-gradient(var(--hl-tint, transparent), var(--hl-tint, transparent)), var(--hv-sunken);
+  border-radius: 12px; padding: 8px;
 }
 .hb-list.is-dragging { opacity: 0.45; }
-.hb-list > .hb-rough { color: var(--hv-muted); }
+.hb-list > .hb-rough { color: var(--hl-stroke, var(--hv-muted)); }
 .hb-list-head {
   position: relative; display: flex; align-items: center; gap: 6px;
   padding: 4px 4px 8px; cursor: grab;
@@ -102,10 +142,12 @@
 /* cartão */
 .hb-card {
   position: relative; flex: none; box-sizing: border-box;
-  background: var(--hv-elev); border-radius: 4px; cursor: pointer; outline: none;
+  background: linear-gradient(var(--hc-tint, transparent), var(--hc-tint, transparent)), var(--hv-elev);
+  border-radius: 8px; cursor: pointer; outline: none; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
   transition: transform 0.08s ease;
 }
-.hb-card > .hb-rough { color: var(--hv-fg); opacity: 0.7; }
+.hb-card > .hb-rough { color: var(--hc-stroke, var(--hv-fg)); opacity: 0.7; }
+.hb-card.is-colored > .hb-rough { opacity: 0.95; }
 .hb-card:hover { transform: rotate(-0.4deg); }
 .hb-card:focus-visible > .hb-rough { color: var(--hv-accent); opacity: 1; }
 .hb-card.is-dragging { opacity: 0.35; }
@@ -165,17 +207,17 @@
 .hb-btn-danger:hover { background: var(--hv-danger); filter: brightness(1.1); }
 .hb-btn-ghost-danger { color: var(--hv-danger); border-color: var(--hv-danger); background: transparent; }
 
-.hb-newlist { flex: none; width: 284px; }
+.hb-newlist { flex: none; width: 260px; }
 .hb-add-list {
   margin: 0; padding: 12px 14px; font-size: 17px; text-align: center;
-  border: 1.5px dashed var(--hv-border); border-radius: 6px;
+  border: 1.5px dashed var(--hv-border); border-radius: 12px;
 }
 
 /* menu da lista */
 .hb-menu { position: relative; }
 .hb-menu-pop {
-  position: absolute; right: 0; top: 30px; z-index: 20; min-width: 170px; padding: 4px;
-  background: var(--hv-elev); border: 1.5px solid var(--hv-fg); border-radius: 6px; box-shadow: var(--hv-shadow);
+  position: absolute; right: 0; top: 30px; z-index: 20; min-width: 190px; padding: 4px;
+  background: var(--hv-elev); border: 1.5px solid var(--hv-fg); border-radius: 10px; box-shadow: var(--hv-shadow);
 }
 .hb-menu-pop > button {
   display: block; width: 100%; text-align: left; padding: 6px 10px; font: inherit; font-size: 16px;
@@ -186,6 +228,29 @@
 .hb-menu-confirm { padding: 6px 8px; font-size: 15px; }
 .hb-menu-confirm p { margin: 0 0 8px; }
 
+.hb-menu-section { padding: 6px 10px 8px; display: flex; flex-direction: column; gap: 6px; }
+.hb-menu-label { font-size: 13px; color: var(--hv-muted); }
+.hb-colors { display: flex; flex-wrap: wrap; gap: 6px; max-width: 200px; }
+.hb-color {
+  position: relative; width: 20px; height: 20px; padding: 0; cursor: pointer; border-radius: 50%;
+  border: 2px solid transparent; box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, 0.18);
+}
+.hb-color:hover { transform: scale(1.12); }
+.hb-color.is-on { border-color: var(--hv-fg); box-shadow: inset 0 0 0 2px var(--hv-elev); }
+.hb-color-none { background: var(--hv-elev); box-shadow: inset 0 0 0 1.5px var(--hv-border); }
+.hb-color-none::after {
+  content: ""; position: absolute; left: 50%; top: 2px; bottom: 2px; width: 1.5px; background: var(--hv-danger);
+  transform: translateX(-50%) rotate(45deg);
+}
+.hb-color-none.is-on { box-shadow: inset 0 0 0 2px var(--hv-elev); }
+.hb-fonts { display: flex; flex-wrap: wrap; gap: 6px; max-width: 280px; }
+.hb-font-opt {
+  font: inherit; font-size: 15px; padding: 2px 10px; cursor: pointer; color: var(--hv-fg); background: var(--hv-elev);
+  border: 1.5px solid var(--hv-border); border-radius: 12px;
+}
+.hb-font-opt:hover { background: var(--hv-sunken); }
+.hb-font-opt.is-on { border-color: var(--hv-accent); color: var(--hv-accent); }
+
 /* modal do cartão */
 .hb-overlay {
   position: absolute; inset: 0; z-index: 50; display: flex; align-items: flex-start; justify-content: center;
@@ -193,7 +258,7 @@
   background: rgba(0, 0, 0, 0.38);
 }
 .hb-modal {
-  position: relative; width: min(560px, 100%); background: var(--hv-elev); border-radius: 6px; box-shadow: var(--hv-shadow);
+  position: relative; width: min(560px, 100%); background: var(--hv-elev); color: var(--hv-fg); border-radius: 12px; box-shadow: var(--hv-shadow);
 }
 .hb-modal > .hb-rough { color: var(--hv-fg); opacity: 0.8; }
 .hb-modal-inner { position: relative; padding: 16px 20px 18px; display: flex; flex-direction: column; gap: 8px; }
