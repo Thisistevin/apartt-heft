@@ -64,7 +64,7 @@ export function strokeColor(key: ColorKey): string {
 
 // ---------- temas de accent da UI ----------
 
-export type AccentKey = 'violet' | 'blue' | 'teal' | 'green' | 'orange' | 'pink' | 'graphite'
+export type AccentKey = 'apartt' | 'violet' | 'blue' | 'teal' | 'green' | 'orange' | 'pink' | 'graphite'
 
 export interface AccentTheme {
   key: AccentKey
@@ -75,6 +75,8 @@ export interface AccentTheme {
 }
 
 export const ACCENTS: AccentTheme[] = [
+  // Bege-marrom da marca Apartt (greige #7d7b6f, marrom #524b47, creme #dddbc7)
+  { key: 'apartt', name: 'Apartt', light: '#7a6650', dark: '#cdbb9c' },
   { key: 'violet', name: 'Violeta', light: '#6965db', dark: '#a8a5ff' },
   { key: 'blue', name: 'Azul', light: '#1971c2', dark: '#74c0fc' },
   { key: 'teal', name: 'Verde-água', light: '#099268', dark: '#63e6be' },
@@ -84,7 +86,7 @@ export const ACCENTS: AccentTheme[] = [
   { key: 'graphite', name: 'Grafite', light: '#1e1e1e', dark: '#e8e8e3' }
 ]
 
-export const DEFAULT_ACCENT: AccentKey = 'violet'
+export const DEFAULT_ACCENT: AccentKey = 'apartt'
 
 // ---------- fontes ----------
 
