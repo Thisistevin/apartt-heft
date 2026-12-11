@@ -1,6 +1,6 @@
 # ESTADO — Apartt Heft
 
-Fase: v0.1.0 + rodada 2 (cores, accent Apartt, fontes, board dentro do canvas) integrada, testada e reempacotada. Falta publicar (GitHub + tap).
+Fase: v0.1.0 + rodada 2 (cores, accent Apartt, fontes, board dentro do canvas) integrada, testada e reempacotada. Publicado: github.com/Thisistevin/apartt-heft (release v0.1.0) e tap Thisistevin/homebrew-tap; `brew install --cask thisistevin/tap/apartt-heft` testado.
 
 | Tarefa | Escopo (arquivos) | Executor | Status |
 |---|---|---|---|
@@ -11,7 +11,7 @@ Fase: v0.1.0 + rodada 2 (cores, accent Apartt, fontes, board dentro do canvas) i
 | T06 | Shell: accent, configurações, fonte do app e por arquivo | Claude sonnet | integrada |
 | T07 | Board como elemento do canvas, cores, cantos arredondados | Claude sonnet | integrada |
 | T08 | Markdown: cor/fonte por trecho e bloco, ==destaque== | Claude sonnet | integrada |
-| T05 | README, cask Homebrew, release | pai | pronto, aguardando OK para publicar |
+| T05 | README, cask Homebrew, release | pai | publicado |
 
 Contratos: `src/shared/types.ts` (arquivo + IPC), `src/renderer/src/editors/types.ts` (props dos editores).
 
