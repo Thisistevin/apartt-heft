@@ -1,6 +1,107 @@
-// STUB: implementação delegada (T03).
+import { useEffect, useRef, useState } from 'react'
+import { completionKeymap } from '@codemirror/autocomplete'
+import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
+import { markdown, markdownLanguage } from '@codemirror/lang-markdown'
+import { languages } from '@codemirror/language-data'
+import { search, searchKeymap } from '@codemirror/search'
+import { Compartment, EditorState, Prec } from '@codemirror/state'
+import { EditorView, drawSelection, dropCursor, keymap, placeholder } from '@codemirror/view'
 import type { EditorProps } from '../types'
+import { formatKeymap } from './commands'
+import { livePreview } from './livePreview'
+import { themeExtension } from './theme'
+import { wikilinks } from './wikilinks'
+import './markdown.css'
 
-export default function MarkdownEditor(_props: EditorProps): React.JSX.Element {
-  return <div style={{ padding: 24 }}>Editor Markdown (em construção)</div>
+const SAVE_DEBOUNCE_MS = 300
+
+function countWords(text: string): number {
+  return text.match(/[\p{L}\p{N}][\p{L}\p{N}'’_-]*/gu)?.length ?? 0
+}
+
+export default function MarkdownEditor({
+  doc,
+  theme,
+  onChange,
+  linkTargets,
+  onOpenLink
+}: EditorProps): React.JSX.Element {
+  const hostRef = useRef<HTMLDivElement>(null)
+  const viewRef = useRef<EditorView | null>(null)
+  const themeCompartment = useRef(new Compartment())
+  const latest = useRef({ onChange, onOpenLink, linkTargets, theme })
+  const [words, setWords] = useState(() => countWords(doc.markdown))
+
+  // Callbacks e alvos ficam em ref: o editor é criado uma vez só.
+  useEffect(() => {
+    latest.current = { onChange, onOpenLink, linkTargets, theme }
+  })
+
+  useEffect(() => {
+    const host = hostRef.current
+    if (!host) return
+    let pending = false
+    let timer: ReturnType<typeof setTimeout> | undefined
+
+    const flush = (updateWords: boolean): void => {
+      clearTimeout(timer)
+      timer = undefined
+      if (!pending) return
+      pending = false
+      const text = view.state.doc.toString()
+      latest.current.onChange({ markdown: text })
+      if (updateWords) setWords(countWords(text))
+    }
+
+    const view = new EditorView({
+      parent: host,
+      state: EditorState.create({
+        doc: doc.markdown,
+        extensions: [
+          history(),
+          drawSelection(),
+          dropCursor(),
+          EditorView.lineWrapping,
+          // inclui o markdownKeymap (Enter continua listas, Backspace remove marcador)
+          markdown({ base: markdownLanguage, codeLanguages: languages }),
+          placeholder('Comece a escrever… use [[ ]] para citar outro sketch'),
+          livePreview(),
+          wikilinks({
+            getTargets: () => latest.current.linkTargets,
+            onOpen: (target) => latest.current.onOpenLink(target)
+          }),
+          Prec.high(keymap.of(formatKeymap)),
+          keymap.of([...completionKeymap, ...searchKeymap, ...historyKeymap, ...defaultKeymap]),
+          search({ top: true }),
+          themeCompartment.current.of(themeExtension(latest.current.theme)),
+          EditorView.updateListener.of((u) => {
+            if (!u.docChanged) return
+            pending = true
+            clearTimeout(timer)
+            timer = setTimeout(() => flush(true), SAVE_DEBOUNCE_MS)
+          })
+        ]
+      })
+    })
+    viewRef.current = view
+
+    return () => {
+      flush(false)
+      view.destroy()
+      viewRef.current = null
+    }
+    // doc.markdown só é lido no mount: trocar de aba remonta o componente
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
+    viewRef.current?.dispatch({ effects: themeCompartment.current.reconfigure(themeExtension(theme)) })
+  }, [theme])
+
+  return (
+    <div className="md-editor">
+      <div className="md-editor-host" ref={hostRef} />
+      <div className="md-footer">{words === 1 ? '1 palavra' : `${words} palavras`}</div>
+    </div>
+  )
 }
