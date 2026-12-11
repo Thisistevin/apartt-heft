@@ -1,0 +1,50 @@
+{
+  "name": "apartt-heft",
+  "productName": "Apartt Heft",
+  "version": "0.1.0",
+  "description": "Sketches à mão livre, boards estilo kanban e notas em Markdown numa pasta local (vault), com sync pelo GitHub.",
+  "main": "./out/main/index.js",
+  "author": "Apartt",
+  "license": "MIT",
+  "homepage": "https://github.com/Thisistevin/apartt-heft",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Thisistevin/apartt-heft.git"
+  },
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "preview": "electron-vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
+    "icons": "python3 scripts/make_icons.py",
+    "dist": "npm run build && electron-builder --mac --publish never",
+    "dist:all": "npm run build && electron-builder --mac --win --linux --publish never"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "electron": "^39.8.10",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^5.0.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8"
+  },
+  "dependencies": {
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-markdown": "^6.5.3",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/language-data": "^6.5.2",
+    "@codemirror/search": "^6.7.3",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.3",
+    "@excalidraw/excalidraw": "^0.18.1",
+    "@lezer/highlight": "^1.2.5",
+    "@lezer/markdown": "^1.8.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "roughjs": "^4.6.6"
+  }
+}
