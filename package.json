@@ -1,7 +1,7 @@
 {
   "name": "apartt-heft",
   "productName": "Apartt Heft",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Sketches à mão livre, boards estilo kanban e notas em Markdown numa pasta local (vault), com sync pelo GitHub.",
   "main": "./out/main/index.js",
   "author": "Apartt",
