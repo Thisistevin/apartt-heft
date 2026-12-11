@@ -28,6 +28,7 @@
 - **Dois modos por sketch** (`⌘E` alterna), no mesmo arquivo:
   - **Visual** — quadro infinito com estética desenhada à mão (formas, setas, texto, imagens, exportar PNG/SVG), feito com a biblioteca open source [Excalidraw](https://github.com/excalidraw/excalidraw). **Boards kanban são elementos do canvas**: insira quantos quiser, mova, redimensione e dê zoom junto com o resto do desenho. Listas e cartões com cantos arredondados, arrastar e soltar, etiquetas, descrição e marcar como feito.
   - **Markdown** — você escreve Markdown e ele já aparece formatado enquanto digita (títulos, negrito, listas, tarefas clicáveis, citações, código, tabelas, imagens). Os marcadores reaparecem só na linha em que está o cursor.
+- **Tabelas como grade** — no Markdown, tabelas aparecem formatadas (cabeçalho, bordas, alinhamento das colunas). Clique nela para editar o texto; ao sair, volta a grade.
 - **Cores em tudo** — uma paleta padrão (cinza, vermelho, rosa, uva, violeta, azul, ciano, verde-água, verde, amarelo, laranja) com preenchimento semitransparente, como no Excalidraw:
   - no canvas, pelo painel de estilo de cada elemento;
   - no board, por lista e por cartão;
@@ -39,7 +40,7 @@
   - clonar um repositório seu como vault;
   - publicar o vault atual como repositório novo (privado por padrão);
   - sincronizar (`⌘⇧S`): commit + `pull --rebase` + `push`. Em caso de conflito nada é perdido; o app avisa.
-- **Arquivos `.md` comuns** — jogue qualquer `.md` no vault: ele aparece na árvore (com a etiqueta `md`) e abre no editor Markdown, com links `[[...]]`, cores e destaques. Ele é gravado como Markdown puro, então não vira canvas.
+- **Arquivos `.md` comuns** — jogue qualquer `.md` no vault: ele aparece na árvore (com a etiqueta `md`) e abre no editor Markdown, com links `[[...]]`, cores e destaques. Ele é gravado como Markdown puro, então não vira canvas. O **Aa** escolhe a fonte de cada `.md`; essa escolha fica nas preferências do app (não vai no arquivo nem no sync).
 - **`AGENTS.md` para agentes de IA** — todo vault novo ganha um `AGENTS.md` que ensina Codex, Claude, Cursor e outros agentes a escrever notas, sketches, desenhos e boards no formato do Heft. Se o vault já tiver um `AGENTS.md`, o app não mexe nele.
 - **Sem login, sem banco** — preferências e abas ficam no `localStorage` do app; seus dados ficam só nos arquivos.
 

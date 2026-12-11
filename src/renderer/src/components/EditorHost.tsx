@@ -4,6 +4,7 @@ import { isMarkdownFile, titleFromPath, type EditorMode, type HeftDocument } fro
 import type { EditorProps, Theme } from '../editors/types'
 import { fingerprint, isSelfWrite, loadDoc, registerHost, saveDoc } from '../lib/docStore'
 import { errMessage } from '../lib/errors'
+import { getMdFont, setMdFont } from '../lib/mdFonts'
 import { dirname } from '../lib/paths'
 import ErrorBoundary from './ErrorBoundary'
 import FontMenu from './FontMenu'
@@ -17,6 +18,8 @@ const SAVE_DEBOUNCE_MS = 500
 
 interface Props {
   path: string
+  /** raiz do vault: chave da fonte por arquivo dos .md puros */
+  vaultRoot: string
   theme: Theme
   /** fonte padrão do app (usada quando o arquivo não tem `font`) */
   defaultFont: FontKey
@@ -32,7 +35,9 @@ interface Props {
  * O pai usa `key` = vault + caminho, então trocar de aba remonta (e faz flush).
  */
 export default function EditorHost(props: Props): React.JSX.Element {
-  const { path, theme, defaultFont, linkTargets, onOpenLink } = props
+  const { path, vaultRoot, theme, defaultFont, linkTargets, onOpenLink } = props
+  // .md puro não guarda a fonte no arquivo: vem das preferências do app
+  const [mdFont, setMdFontState] = useState<FontKey | undefined>(() => getMdFont(vaultRoot, path))
   const ui = useUi()
   const [doc, setDoc] = useState<HeftDocument | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -163,16 +168,16 @@ export default function EditorHost(props: Props): React.JSX.Element {
   if (!doc) return <div className="editor-loading">Abrindo…</div>
 
   const folder = dirname(path)
+  // .md puro: só o editor Markdown, sem canvas; a fonte fica nas preferências do app
+  const plainMd = isMarkdownFile(path)
   const editorProps: EditorProps = {
     doc,
     theme,
-    font: doc.font ?? defaultFont,
+    font: (plainMd ? mdFont : doc.font) ?? defaultFont,
     onChange: applyPatch,
     linkTargets,
     onOpenLink
   }
-  // .md puro: só o editor Markdown, sem canvas nem fonte por arquivo (não há onde guardar)
-  const plainMd = isMarkdownFile(path)
   const Editor = plainMd || doc.mode === 'markdown' ? MarkdownEditor : VisualEditor
 
   return (
@@ -183,26 +188,29 @@ export default function EditorHost(props: Props): React.JSX.Element {
           {titleFromPath(path)}
         </h1>
         <span className="spacer" />
+        <FontMenu
+          value={plainMd ? mdFont : doc.font}
+          appFont={defaultFont}
+          // undefined = padrão do app; no .heft.json, JSON.stringify omite a chave ao salvar
+          onChange={(font) => {
+            if (plainMd) {
+              setMdFont(vaultRoot, path, font)
+              setMdFontState(font)
+            } else applyPatch({ font })
+          }}
+        />
         {plainMd ? (
           <span className="editor-badge" title="Arquivo Markdown puro: abre só no modo Markdown">.md</span>
         ) : (
-          <>
-        <FontMenu
-          value={doc.font}
-          appFont={defaultFont}
-          // undefined = padrão do app; JSON.stringify omite a chave ao salvar
-          onChange={(font) => applyPatch({ font })}
-        />
-        <Segmented<EditorMode>
-          label="Modo"
-          value={doc.mode}
-          options={[
-            { value: 'visual', label: 'Visual' },
-            { value: 'markdown', label: 'Markdown' }
-          ]}
-          onChange={(mode) => applyPatch({ mode })}
-        />
-          </>
+          <Segmented<EditorMode>
+            label="Modo"
+            value={doc.mode}
+            options={[
+              { value: 'visual', label: 'Visual' },
+              { value: 'markdown', label: 'Markdown' }
+            ]}
+            onChange={(mode) => applyPatch({ mode })}
+          />
         )}
       </header>
       <div className="editor-body">

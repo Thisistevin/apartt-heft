@@ -21,6 +21,7 @@ import {
   sketchList,
   uniquePath
 } from './paths'
+import { remapMdFonts } from './mdFonts'
 import type { TabsApi } from './useTabs'
 
 interface Deps {
@@ -31,6 +32,7 @@ interface Deps {
   remapExpanded: (from: string, to: string) => void
   setSelected: (path: string) => void
   ui: Ui
+  vaultRoot: string | null
 }
 
 export interface FileOps {
@@ -110,6 +112,7 @@ export function useFileOps(deps: Deps): FileOps {
     }
     d.tabs.remap(path, next)
     d.remapExpanded(path, next)
+    if (d.vaultRoot) remapMdFonts(d.vaultRoot, path, next)
     d.setSelected(next)
     await d.reloadTree()
     return true
@@ -136,6 +139,7 @@ export function useFileOps(deps: Deps): FileOps {
     }
     d.tabs.remap(from, next)
     d.remapExpanded(from, next)
+    if (d.vaultRoot) remapMdFonts(d.vaultRoot, from, next)
     d.reveal(toDir)
     await d.reloadTree()
   }, [])

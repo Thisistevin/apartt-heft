@@ -399,6 +399,140 @@ const imageField = StateField.define<DecorationSet>({
   provide: (f) => EditorView.decorations.from(f)
 })
 
+// ---------- tabelas renderizadas como grade (bloco: precisa vir de um StateField) ----------
+
+type Align = 'left' | 'center' | 'right' | null
+
+/** Divide uma linha de tabela GFM em células, respeitando `\|` e código entre crases. */
+function splitRow(line: string): string[] {
+  let s = line.trim()
+  if (s.startsWith('|')) s = s.slice(1)
+  if (s.endsWith('|') && !s.endsWith('\\|')) s = s.slice(0, -1)
+  const cells: string[] = []
+  let cur = ''
+  let inCode = false
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i]
+    if (ch === '\\' && s[i + 1] === '|') {
+      cur += '|'
+      i++
+    } else if (ch === '`') {
+      inCode = !inCode
+      cur += ch
+    } else if (ch === '|' && !inCode) {
+      cells.push(cur.trim())
+      cur = ''
+    } else cur += ch
+  }
+  cells.push(cur.trim())
+  return cells
+}
+
+function escapeHtml(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+}
+
+/** Markdown inline mínimo dentro das células: código, negrito, itálico, riscado, destaque e [[links]]. */
+function renderInline(src: string): string {
+  const codes: string[] = []
+  let s = escapeHtml(src).replace(/`([^`]+)`/g, (_m, c: string) => {
+    codes.push(`<code class="cm-md-table-code">${c}</code>`)
+    return `\u0000${codes.length - 1}\u0000`
+  })
+  s = s
+    .replace(/\[\[([^\[\]|]+)(?:\|([^\[\]]+))?\]\]/g, (_m, t: string, a?: string) => `<span class="cm-md-table-link">${a ?? t}</span>`)
+    .replace(/\*\*([^*]+)\*\*|__([^_]+)__/g, (_m, a?: string, b?: string) => `<strong>${a ?? b}</strong>`)
+    .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, (_m, p: string, a: string) => `${p}<em>${a}</em>`)
+    .replace(/~~([^~]+)~~/g, '<s>$1</s>')
+    .replace(/==([^=]+)==/g, '<mark class="cm-md-table-hl">$1</mark>')
+  return s.replace(/\u0000(\d+)\u0000/g, (_m, i: string) => codes[Number(i)])
+}
+
+class TableWidget extends WidgetType {
+  constructor(readonly source: string) {
+    super()
+  }
+  eq(other: WidgetType): boolean {
+    return other instanceof TableWidget && other.source === this.source
+  }
+  toDOM(view: EditorView): HTMLElement {
+    const lines = this.source.split('\n').filter((l) => l.trim())
+    const head = splitRow(lines[0] ?? '')
+    const aligns: Align[] = splitRow(lines[1] ?? '').map((d) => {
+      const l = d.startsWith(':')
+      const r = d.endsWith(':')
+      return l && r ? 'center' : r ? 'right' : l ? 'left' : null
+    })
+    const body = lines.slice(2).map(splitRow)
+    const wrap = document.createElement('div')
+    wrap.className = 'cm-md-table-widget'
+    const table = document.createElement('table')
+    const cell = (tag: 'th' | 'td', text: string, i: number): HTMLElement => {
+      const el = document.createElement(tag)
+      el.innerHTML = renderInline(text)
+      if (aligns[i]) el.style.textAlign = aligns[i]!
+      return el
+    }
+    const thead = table.createTHead().insertRow()
+    head.forEach((h, i) => thead.appendChild(cell('th', h, i)))
+    const tbody = table.createTBody()
+    for (const row of body) {
+      const tr = tbody.insertRow()
+      for (let i = 0; i < head.length; i++) tr.appendChild(cell('td', row[i] ?? '', i))
+    }
+    wrap.appendChild(table)
+    wrap.title = 'Clique para editar a tabela'
+    // clique: põe o cursor na linha clicada; a tabela volta a ser texto para edição
+    wrap.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return
+      e.preventDefault()
+      const start = view.posAtDOM(wrap)
+      const tr = (e.target as Element).closest('tr')
+      const rows = [...table.querySelectorAll('tr')]
+      const idx = tr ? rows.indexOf(tr) : 0
+      // linha 0 = cabeçalho, linha 1 = delimitador, corpo a partir da 2
+      const lineNo = view.state.doc.lineAt(start).number + (idx <= 0 ? 0 : idx + 1)
+      const line = view.state.doc.line(Math.min(lineNo, view.state.doc.lines))
+      const text = line.text
+      const firstCell = text.indexOf('|') === 0 ? text.indexOf('|', 1) : text.indexOf('|')
+      // fim do texto da primeira célula (antes do espaço e da barra seguinte)
+      const col = firstCell > 0 ? text.slice(0, firstCell).trimEnd().length : text.length
+      view.dispatch({ selection: { anchor: line.from + Math.max(0, Math.min(col, text.length)) } })
+      view.focus()
+    })
+    return wrap
+  }
+  ignoreEvent(): boolean {
+    return true
+  }
+}
+
+function buildTables(state: EditorState): DecorationSet {
+  const out: Range<Decoration>[] = []
+  syntaxTree(state).iterate({
+    enter: (node) => {
+      if (node.name !== 'Table') return
+      const from = state.doc.lineAt(node.from).from
+      const to = state.doc.lineAt(node.to).to
+      if (!touchesSelection(state, from, to)) {
+        const widget = new TableWidget(state.sliceDoc(from, to))
+        out.push(Decoration.replace({ widget, block: true }).range(from, to))
+      }
+      return false
+    }
+  })
+  return Decoration.set(out, true)
+}
+
+const tableField = StateField.define<DecorationSet>({
+  create: (state) => buildTables(state),
+  update(value, tr) {
+    if (tr.docChanged || tr.selection || syntaxTree(tr.startState) !== syntaxTree(tr.state)) return buildTables(tr.state)
+    return value
+  },
+  provide: (f) => EditorView.decorations.from(f)
+})
+
 // ---------- clique em links externos ----------
 
 const linkClicks = EditorView.domEventHandlers({
@@ -418,5 +552,5 @@ const linkClicks = EditorView.domEventHandlers({
 })
 
 export function livePreview(): Extension {
-  return [livePreviewPlugin, imageField, linkClicks]
+  return [livePreviewPlugin, imageField, tableField, linkClicks]
 }

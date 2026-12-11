@@ -97,7 +97,8 @@ function Shell(): React.JSX.Element | null {
     reveal: exp.reveal,
     remapExpanded: exp.remap,
     setSelected,
-    ui
+    ui,
+    vaultRoot: vault?.root ?? null
   })
 
   // ---- salvar / dirty ----
@@ -331,6 +332,7 @@ function Shell(): React.JSX.Element | null {
             <EditorHost
               key={`${vault.root}::${tabs.active}`}
               path={tabs.active}
+              vaultRoot={vault.root}
               theme={theme}
               defaultFont={font}
               linkTargets={linkTargets}
