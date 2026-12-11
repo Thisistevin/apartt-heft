@@ -1,0 +1,50 @@
+/* Variáveis de tema. Os editores consomem: --bg, --bg-elev, --bg-sunken, --fg, --fg-muted,
+   --border, --accent, --accent-fg, --danger, --shadow, --font-hand, --font-ui, --font-mono.
+   --shadow é um valor completo de box-shadow. Variáveis --hf-* são internas do shell. */
+
+:root {
+  --font-hand: "Excalifont", "Virgil", "Comic Shanns", cursive;
+  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+
+  /* bordas levemente irregulares, como traço de caneta */
+  --hf-r: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  --hf-r-alt: 15px 225px 15px 255px / 255px 15px 225px 15px;
+  --hf-r-tab: 14px 6px 0 0 / 6px 12px 0 0;
+}
+
+:root[data-theme="light"] {
+  --bg: #fafaf7;
+  --bg-elev: #ffffff;
+  --bg-sunken: #efeee7;
+  --fg: #1e1e1e;
+  --fg-muted: #6c6b64;
+  --border: #cdcbc0;
+  --accent: #2f4b9a;
+  --accent-fg: #ffffff;
+  --danger: #c93a28;
+  --shadow: 3px 3px 0 rgba(30, 30, 30, 0.88);
+
+  --hf-ink: #1e1e1e;
+  --hf-hover: rgba(30, 30, 30, 0.07);
+  --hf-select: rgba(47, 75, 154, 0.14);
+  --hf-overlay: rgba(30, 30, 30, 0.38);
+}
+
+:root[data-theme="dark"] {
+  --bg: #121212;
+  --bg-elev: #1c1c1b;
+  --bg-sunken: #0b0b0b;
+  --fg: #e8e8e3;
+  --fg-muted: #9a9990;
+  --border: #3a3a36;
+  --accent: #9db4f0;
+  --accent-fg: #121212;
+  --danger: #ff7b68;
+  --shadow: 3px 3px 0 rgba(232, 232, 227, 0.3);
+
+  --hf-ink: #e8e8e3;
+  --hf-hover: rgba(232, 232, 227, 0.08);
+  --hf-select: rgba(157, 180, 240, 0.16);
+  --hf-overlay: rgba(0, 0, 0, 0.55);
+}

@@ -12,6 +12,7 @@ interface OpenVault {
   realRoot: string
   watcher: FSWatcher
   timer?: ReturnType<typeof setTimeout>
+  changed: Set<string>
 }
 
 const temporaryPrefix = '.heft-write-'
@@ -125,15 +126,29 @@ async function activateVault(root: string, onChange: OnChange): Promise<OpenVaul
     if (filename?.split(sep).some((part) =>
       part === '.git' || part === 'node_modules' || part === '.DS_Store' || part.startsWith(temporaryPrefix)
     )) return
+    if (filename) vault.changed.add(filename.split(sep).join('/'))
     scheduleRescan()
   })
-  const vault: OpenVault = { info, realRoot, watcher }
+  const vault: OpenVault = { info, realRoot, watcher, changed: new Set() }
   function scheduleRescan(): void {
     if (current !== vault) return
     clearTimeout(vault.timer)
     vault.timer = setTimeout(() => {
       vault.timer = undefined
-      if (current === vault) onChange({ kind: 'rescan', path: '' })
+      if (current !== vault) return
+      const paths = [...vault.changed]
+      vault.changed.clear()
+      // Eventos por caminho (o renderer recarrega abas / fecha abas de arquivos apagados)
+      // e um 'rescan' final para a árvore.
+      void Promise.all(paths.map(async (rel) => {
+        const info = await stat(join(realRoot, rel)).catch(() => null)
+        const kind: VaultChangeEvent['kind'] = info ? (info.isDirectory() ? 'addDir' : 'change') : 'unlink'
+        return { kind, path: rel }
+      })).then((events) => {
+        if (current !== vault) return
+        for (const e of events) onChange(e)
+        onChange({ kind: 'rescan', path: '' })
+      })
     }, 150)
   }
   watcher.on('error', () => {
