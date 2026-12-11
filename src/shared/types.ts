@@ -278,6 +278,28 @@ export function isHeftFile(rel: string): boolean {
   return rel.endsWith(HEFT_EXT)
 }
 
+/** Arquivo Markdown puro (`.md`): aparece na árvore e abre só no editor Markdown. */
+export function isMarkdownFile(rel: string): boolean {
+  return /\.(md|markdown)$/i.test(rel)
+}
+
+/** Arquivos que o vault mostra e abre: sketches `.heft.json` e Markdown puro. */
+export function isVaultFile(rel: string): boolean {
+  return isHeftFile(rel) || isMarkdownFile(rel)
+}
+
+/** Extensão a preservar ao renomear: ".heft.json", ".md"... */
+export function fileExt(rel: string): string {
+  if (isHeftFile(rel)) return HEFT_EXT
+  const m = /\.[^./]+$/.exec(rel)
+  return m ? m[0] : ''
+}
+
+/** Documento em memória para um `.md` puro: só o texto importa; o resto não é gravado. */
+export function markdownDocument(raw: string): HeftDocument {
+  return { ...newDocument('markdown'), markdown: raw }
+}
+
 /** Extrai alvos de [[wikilinks]] de um texto. `[[Nome|apelido]]` -> "Nome". */
 export function extractWikilinks(text: string): string[] {
   const out: string[] = []

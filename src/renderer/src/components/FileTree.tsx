@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { titleFromPath, type TreeNode } from '@shared/types'
+import { isMarkdownFile, titleFromPath, type TreeNode } from '@shared/types'
 import { dirname } from '../lib/paths'
 import ContextMenu, { type MenuItem } from './ui/ContextMenu'
 import { IconChevron, IconFile, IconFolder } from './Icons'
@@ -201,6 +201,7 @@ export default function FileTree(p: Props): React.JSX.Element {
             ) : (
               <span className="tree-name">{isDir ? node.name : titleFromPath(node.path)}</span>
             )}
+            {!isDir && !isRenaming && isMarkdownFile(node.path) && <span className="tree-ext">md</span>}
             {!isDir && p.dirty.has(node.path) && <span className="dirty-dot on" title="Alterações não salvas" />}
           </div>
           {open && (

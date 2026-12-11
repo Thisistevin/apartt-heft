@@ -3,6 +3,7 @@ import { watch, type FSWatcher } from 'node:fs'
 import { lstat, mkdir, open, readdir, readFile as readText, realpath, rename as move, stat, unlink, writeFile as writeText } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep, win32 } from 'node:path'
 import { dialog, shell, type BrowserWindow } from 'electron'
+import { AGENTS_FILE, AGENTS_GUIDE } from './agentsGuide'
 import { newDocument, serializeDocument, type TreeNode, type VaultChangeEvent, type VaultInfo } from '../shared/types'
 
 type OnChange = (e: VaultChangeEvent) => void
@@ -105,7 +106,18 @@ export async function createVaultDialog(win: BrowserWindow | null, onChange: OnC
       if (error.code !== 'EEXIST') throw error
     })
   }
+  await writeAgentsGuide(vault)
   return vault.info
+}
+
+/** Cria o AGENTS.md do vault novo; se já existir um (qualquer caixa), não toca nele. */
+async function writeAgentsGuide(vault: OpenVault): Promise<void> {
+  const existing = (await readdir(vault.realRoot)).some((name) => name.toLowerCase() === AGENTS_FILE.toLowerCase())
+  if (existing) return
+  const path = await resolveSafe(AGENTS_FILE, vault)
+  await writeText(path, AGENTS_GUIDE, { flag: 'wx' }).catch((error: NodeJS.ErrnoException) => {
+    if (error.code !== 'EEXIST') throw error
+  })
 }
 
 export async function openVault(root: string, onChange: OnChange): Promise<VaultInfo | null> {

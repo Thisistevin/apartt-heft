@@ -1,4 +1,4 @@
-import { parseDocument, serializeDocument, type HeftDocument } from '@shared/types'
+import { isMarkdownFile, markdownDocument, parseDocument, serializeDocument, type HeftDocument } from '@shared/types'
 
 /** Janela em que eventos do watcher num caminho são considerados eco da nossa escrita. */
 const SELF_WINDOW_MS = 1000
@@ -14,7 +14,7 @@ export function saveDoc(path: string, doc: HeftDocument): Promise<void> {
     .then(async () => {
       lastWrite.set(path, Date.now())
       try {
-        await window.heft.writeFile(path, serializeDocument(doc))
+        await window.heft.writeFile(path, isMarkdownFile(path) ? doc.markdown : serializeDocument(doc))
       } finally {
         lastWrite.set(path, Date.now())
       }
@@ -30,7 +30,8 @@ export function saveDoc(path: string, doc: HeftDocument): Promise<void> {
 /** Lê o documento, esperando uma escrita pendente nesse caminho terminar. */
 export async function loadDoc(path: string): Promise<HeftDocument> {
   await inflight.get(path)?.catch(() => undefined)
-  return parseDocument(await window.heft.readFile(path))
+  const raw = await window.heft.readFile(path)
+  return isMarkdownFile(path) ? markdownDocument(raw) : parseDocument(raw)
 }
 
 export function isSelfWrite(path: string): boolean {
@@ -39,7 +40,7 @@ export function isSelfWrite(path: string): boolean {
 
 /** Impressão digital do documento ignorando `updatedAt` (para detectar mudança real). */
 export function fingerprint(doc: HeftDocument): string {
-  return JSON.stringify({ ...doc, updatedAt: '' })
+  return JSON.stringify({ ...doc, id: '', createdAt: '', updatedAt: '' })
 }
 
 // ---- registro dos hosts de editor montados (um por vez, na prática) ----

@@ -1,6 +1,7 @@
 import { useCallback, useRef } from 'react'
 import {
   HEFT_EXT,
+  fileExt,
   newDocument,
   serializeDocument,
   titleFromPath,
@@ -91,9 +92,10 @@ export function useFileOps(deps: Deps): FileOps {
     const d = ref.current
     const node = findNode(d.rawTree, path)
     const isDir = node?.kind === 'dir'
-    const clean = sanitizeName(isDir ? rawName : rawName.replace(/\.heft\.json$/i, ''))
+    const ext = isDir ? '' : fileExt(path)
+    const clean = sanitizeName(isDir ? rawName : rawName.endsWith(ext) ? rawName.slice(0, -ext.length) : rawName)
     if (!clean) return false
-    const next = joinPath(dirname(path), clean + (isDir ? '' : HEFT_EXT))
+    const next = joinPath(dirname(path), clean + ext)
     if (next === path) return true
     if (next.toLowerCase() !== path.toLowerCase() && allPathsLower(d.rawTree).has(next.toLowerCase())) {
       d.ui.toast('Já existe um item com esse nome.', 'error')
@@ -173,12 +175,12 @@ export function useFileOps(deps: Deps): FileOps {
 
   const openLink = useCallback(async (target: string) => {
     const d = ref.current
-    const raw = target.trim().replace(/\.heft\.json$/i, '')
+    const raw = target.trim().replace(/\.heft\.json$/i, '').replace(/\.(md|markdown)$/i, '')
     if (!raw) return
     const lower = raw.toLowerCase()
     const files = sketchList(d.rawTree)
     const hit =
-      files.find((p) => p.slice(0, -HEFT_EXT.length).toLowerCase() === lower) ??
+      files.find((p) => p.slice(0, -fileExt(p).length).toLowerCase() === lower) ??
       files.find((p) => titleFromPath(p).toLowerCase() === lower)
     if (hit) {
       d.reveal(dirname(hit))

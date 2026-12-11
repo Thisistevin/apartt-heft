@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import type { FontKey } from '@shared/palette'
-import { titleFromPath, type EditorMode, type HeftDocument } from '@shared/types'
+import { isMarkdownFile, titleFromPath, type EditorMode, type HeftDocument } from '@shared/types'
 import type { EditorProps, Theme } from '../editors/types'
 import { fingerprint, isSelfWrite, loadDoc, registerHost, saveDoc } from '../lib/docStore'
 import { errMessage } from '../lib/errors'
@@ -122,7 +122,7 @@ export default function EditorHost(props: Props): React.JSX.Element {
       },
       toggleMode: () => {
         const cur = docRef.current
-        if (cur) applyPatch({ mode: cur.mode === 'visual' ? 'markdown' : 'visual' })
+        if (cur && !isMarkdownFile(path)) applyPatch({ mode: cur.mode === 'visual' ? 'markdown' : 'visual' })
       }
     })
   }, [path, flush, applyPatch])
@@ -171,7 +171,9 @@ export default function EditorHost(props: Props): React.JSX.Element {
     linkTargets,
     onOpenLink
   }
-  const Editor = doc.mode === 'markdown' ? MarkdownEditor : VisualEditor
+  // .md puro: só o editor Markdown, sem canvas nem fonte por arquivo (não há onde guardar)
+  const plainMd = isMarkdownFile(path)
+  const Editor = plainMd || doc.mode === 'markdown' ? MarkdownEditor : VisualEditor
 
   return (
     <div className="editor-host">
@@ -181,6 +183,10 @@ export default function EditorHost(props: Props): React.JSX.Element {
           {titleFromPath(path)}
         </h1>
         <span className="spacer" />
+        {plainMd ? (
+          <span className="editor-badge" title="Arquivo Markdown puro: abre só no modo Markdown">.md</span>
+        ) : (
+          <>
         <FontMenu
           value={doc.font}
           appFont={defaultFont}
@@ -196,6 +202,8 @@ export default function EditorHost(props: Props): React.JSX.Element {
           ]}
           onChange={(mode) => applyPatch({ mode })}
         />
+          </>
+        )}
       </header>
       <div className="editor-body">
         <div className="editor-fill">
