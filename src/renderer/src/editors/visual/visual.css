@@ -37,6 +37,18 @@
 
 .hv-canvas { position: absolute; inset: 0; }
 .hv-canvas .excalidraw { height: 100%; }
+/* A UI do Excalidraw segue o accent do app (padrão: bege-marrom Apartt). */
+.hv-canvas .excalidraw,
+.hv-canvas .excalidraw.theme--dark {
+  --color-primary: var(--accent, #6965db);
+  --color-primary-darker: color-mix(in srgb, var(--accent, #6965db) 85%, black);
+  --color-primary-darkest: color-mix(in srgb, var(--accent, #6965db) 70%, black);
+  --color-primary-hover: color-mix(in srgb, var(--accent, #6965db) 88%, black);
+  --color-primary-light: var(--accent-soft, rgba(105, 101, 219, 0.15));
+  --color-primary-light-darker: color-mix(in srgb, var(--accent, #6965db) 30%, transparent);
+  --color-surface-primary-container: var(--accent-soft, rgba(105, 101, 219, 0.15));
+  --color-on-primary-container: var(--fg, #1e1e1e);
+}
 /* Modais dos cartões: fora do Excalidraw (sem escala de zoom), por cima de tudo. */
 .hv-portal { position: absolute; inset: 0; z-index: 30; pointer-events: none; }
 .hv-portal > * { pointer-events: auto; }
