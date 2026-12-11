@@ -6,14 +6,15 @@ import GithubModal from './components/GithubModal'
 import HomeScreen from './components/HomeScreen'
 import LogDrawer from './components/LogDrawer'
 import PublishModal from './components/PublishModal'
+import SettingsModal from './components/SettingsModal'
 import Sidebar from './components/Sidebar'
 import TabBar from './components/TabBar'
 import { UiProvider, useUi } from './components/ui/UiProvider'
+import { useAppearance } from './lib/appearance'
 import { flushAll, toggleActiveMode } from './lib/docStore'
 import { errMessage } from './lib/errors'
 import { allPathsLower, dirname, findNode, isInside, sketchList, visibleTree } from './lib/paths'
 import { KEYS, loadJson, saveJson } from './lib/storage'
-import { useTheme } from './lib/theme'
 import { useExpanded } from './lib/useExpanded'
 import { useFileOps } from './lib/useFileOps'
 import { useGit } from './lib/useGit'
@@ -26,7 +27,8 @@ type Modal = null | 'github' | 'github-login' | 'publish'
 function Shell(): React.JSX.Element | null {
   const ui = useUi()
   const platform = window.heft.platform
-  const { theme, toggle: toggleTheme } = useTheme()
+  const appearance = useAppearance()
+  const { theme, font, toggle: toggleTheme } = appearance
   const log = useProcessLog()
   const vaultApi = useVault(ui)
   const { vault, rawTree } = vaultApi
@@ -40,12 +42,25 @@ function Shell(): React.JSX.Element | null {
   const [dirty, setDirty] = useState<Set<string>>(() => new Set())
   const [modal, setModal] = useState<Modal>(null)
   const [logOpen, setLogOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const [syncing, setSyncing] = useState(false)
   const [sidebarWidth, setSidebarWidth] = useState(() => loadJson<number>(KEYS.sidebarWidth, 260))
   const [sidebarVisible, setSidebarVisible] = useState(() => loadJson<boolean>(KEYS.sidebarVisible, true))
 
   useEffect(() => saveJson(KEYS.sidebarWidth, sidebarWidth), [sidebarWidth])
   useEffect(() => saveJson(KEYS.sidebarVisible, sidebarVisible), [sidebarVisible])
+
+  // atalho de Configurações (⌘, / Ctrl+,)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === ',' && (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey) {
+        e.preventDefault()
+        setSettingsOpen((v) => !v)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   // estado local de cada vault zera ao trocar
   useEffect(() => {
@@ -224,6 +239,10 @@ function Shell(): React.JSX.Element | null {
 
   const closeModal = (): void => setModal(null)
 
+  const settingsModal = settingsOpen ? (
+    <SettingsModal appearance={appearance} onClose={() => setSettingsOpen(false)} />
+  ) : null
+
   const githubModal =
     modal === 'github' || modal === 'github-login' ? (
       <GithubModal
@@ -246,8 +265,10 @@ function Shell(): React.JSX.Element | null {
           onGithub={() => setModal('github')}
           onOpenRecent={(r) => void vaultApi.open(r)}
           onRemoveRecent={vaultApi.removeRecent}
+          onSettings={() => setSettingsOpen(true)}
         />
         {githubModal}
+        {settingsModal}
       </>
     )
   }
@@ -269,6 +290,7 @@ function Shell(): React.JSX.Element | null {
         onNew={newSketch}
         onToggleSidebar={() => setSidebarVisible((v) => !v)}
         onToggleTheme={toggleTheme}
+        onOpenSettings={() => setSettingsOpen(true)}
       />
       <div className="body">
         {sidebarVisible && (
@@ -310,6 +332,7 @@ function Shell(): React.JSX.Element | null {
               key={`${vault.root}::${tabs.active}`}
               path={tabs.active}
               theme={theme}
+              defaultFont={font}
               linkTargets={linkTargets}
               onOpenLink={(t) => void ops.openLink(t)}
               onDirtyChange={onDirtyChange}
@@ -328,6 +351,7 @@ function Shell(): React.JSX.Element | null {
         </main>
       </div>
       {githubModal}
+      {settingsModal}
       {modal === 'publish' && (
         <PublishModal
           vault={vault}

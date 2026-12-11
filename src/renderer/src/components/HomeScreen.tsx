@@ -1,6 +1,6 @@
 import type { RecentVault } from '../lib/useVault'
 import Logo from './Logo'
-import { IconClose, IconGithub } from './Icons'
+import { IconClose, IconGithub, IconSettings } from './Icons'
 
 interface Props {
   recents: RecentVault[]
@@ -10,6 +10,7 @@ interface Props {
   onGithub: () => void
   onOpenRecent: (root: string) => void
   onRemoveRecent: (root: string) => void
+  onSettings: () => void
 }
 
 export default function HomeScreen({
@@ -18,11 +19,17 @@ export default function HomeScreen({
   onCreate,
   onGithub,
   onOpenRecent,
-  onRemoveRecent
+  onRemoveRecent,
+  onSettings,
+  platform
 }: Props): React.JSX.Element {
   return (
     <div className="home">
-      <div className="home-drag" />
+      <div className="home-drag" style={{ paddingRight: platform === 'darwin' ? 12 : 150 }}>
+        <button className="ibtn" onClick={onSettings} title="Configurações (⌘,)" aria-label="Configurações">
+          <IconSettings />
+        </button>
+      </div>
       <main className="home-card">
         <Logo size={92} />
         <h1>Apartt Heft</h1>

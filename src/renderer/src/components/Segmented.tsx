@@ -1,6 +1,10 @@
+import type { CSSProperties } from 'react'
+
 interface Option<T extends string> {
   value: T
   label: string
+  /** estilo extra do botão (ex.: prévia da fonte) */
+  style?: CSSProperties
 }
 
 interface Props<T extends string> {
@@ -24,6 +28,7 @@ export default function Segmented<T extends string>({
           role="radio"
           aria-checked={o.value === value}
           className={o.value === value ? 'on' : ''}
+          style={o.style}
           onClick={() => o.value !== value && onChange(o.value)}
         >
           {o.label}

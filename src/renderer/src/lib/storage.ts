@@ -1,5 +1,7 @@
 export const KEYS = {
   theme: 'heft.theme',
+  accent: 'heft.accent',
+  font: 'heft.font',
   recents: 'heft.recents',
   sidebarWidth: 'heft.sidebar.width',
   sidebarVisible: 'heft.sidebar.visible',

@@ -1,10 +1,12 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { titleFromPath, type EditorMode, type HeftDocument, type VisualView } from '@shared/types'
+import type { FontKey } from '@shared/palette'
+import { titleFromPath, type EditorMode, type HeftDocument } from '@shared/types'
 import type { EditorProps, Theme } from '../editors/types'
 import { fingerprint, isSelfWrite, loadDoc, registerHost, saveDoc } from '../lib/docStore'
 import { errMessage } from '../lib/errors'
 import { dirname } from '../lib/paths'
 import ErrorBoundary from './ErrorBoundary'
+import FontMenu from './FontMenu'
 import Segmented from './Segmented'
 import { useUi } from './ui/UiProvider'
 
@@ -16,6 +18,8 @@ const SAVE_DEBOUNCE_MS = 500
 interface Props {
   path: string
   theme: Theme
+  /** fonte padrão do app (usada quando o arquivo não tem `font`) */
+  defaultFont: FontKey
   linkTargets: string[]
   onOpenLink: (target: string) => void
   onDirtyChange: (path: string, dirty: boolean) => void
@@ -28,7 +32,7 @@ interface Props {
  * O pai usa `key` = vault + caminho, então trocar de aba remonta (e faz flush).
  */
 export default function EditorHost(props: Props): React.JSX.Element {
-  const { path, theme, linkTargets, onOpenLink } = props
+  const { path, theme, defaultFont, linkTargets, onOpenLink } = props
   const ui = useUi()
   const [doc, setDoc] = useState<HeftDocument | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -159,7 +163,14 @@ export default function EditorHost(props: Props): React.JSX.Element {
   if (!doc) return <div className="editor-loading">Abrindo…</div>
 
   const folder = dirname(path)
-  const editorProps: EditorProps = { doc, theme, onChange: applyPatch, linkTargets, onOpenLink }
+  const editorProps: EditorProps = {
+    doc,
+    theme,
+    font: doc.font ?? defaultFont,
+    onChange: applyPatch,
+    linkTargets,
+    onOpenLink
+  }
   const Editor = doc.mode === 'markdown' ? MarkdownEditor : VisualEditor
 
   return (
@@ -170,17 +181,12 @@ export default function EditorHost(props: Props): React.JSX.Element {
           {titleFromPath(path)}
         </h1>
         <span className="spacer" />
-        {doc.mode === 'visual' && (
-          <Segmented<VisualView>
-            label="Visualização"
-            value={doc.visualView}
-            options={[
-              { value: 'canvas', label: 'Canvas' },
-              { value: 'board', label: 'Board' }
-            ]}
-            onChange={(visualView) => applyPatch({ visualView })}
-          />
-        )}
+        <FontMenu
+          value={doc.font}
+          appFont={defaultFont}
+          // undefined = padrão do app; JSON.stringify omite a chave ao salvar
+          onChange={(font) => applyPatch({ font })}
+        />
         <Segmented<EditorMode>
           label="Modo"
           value={doc.mode}

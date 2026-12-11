@@ -34,19 +34,19 @@ export default function SyncFooter({ status, syncing, logOpen, onSync, onToggleL
           </span>
         )}
         {status.ahead > 0 && (
-          <span className="git-pill" title="Commits para enviar">
+          <span className="git-pill accent" title="Commits para enviar">
             <IconUp />
             {status.ahead}
           </span>
         )}
         {status.behind > 0 && (
-          <span className="git-pill" title="Commits para baixar">
+          <span className="git-pill accent" title="Commits para baixar">
             <IconDown />
             {status.behind}
           </span>
         )}
         {status.dirty === 0 && status.ahead === 0 && status.behind === 0 && (
-          <span className="muted">em dia</span>
+          <span className="git-ok">em dia</span>
         )}
       </span>
     )
@@ -55,7 +55,7 @@ export default function SyncFooter({ status, syncing, logOpen, onSync, onToggleL
 
   return (
     <footer className="sync-footer">
-      <button className="sync-main" onClick={onSync} disabled={syncing} title={hint}>
+      <button className={'sync-main' + (status?.isRepo && status.hasRemote ? ' linked' : '')} onClick={onSync} disabled={syncing} title={hint}>
         <span className={'sync-ico' + (syncing ? ' spin' : '')}>
           <IconSync />
         </span>

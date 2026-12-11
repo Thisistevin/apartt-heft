@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { titleFromPath } from '@shared/types'
 import type { Theme } from '../editors/types'
-import { IconClose, IconMoon, IconPlus, IconSidebar, IconSun } from './Icons'
+import { IconClose, IconMoon, IconPlus, IconSettings, IconSidebar, IconSun } from './Icons'
 
 interface Props {
   tabs: string[]
@@ -15,6 +15,7 @@ interface Props {
   onNew: () => void
   onToggleSidebar: () => void
   onToggleTheme: () => void
+  onOpenSettings: () => void
 }
 
 const TAB_MIME = 'application/x-heft-tab'
@@ -106,6 +107,14 @@ export default function TabBar(p: Props): React.JSX.Element {
         aria-label="Alternar tema"
       >
         {p.theme === 'dark' ? <IconSun /> : <IconMoon />}
+      </button>
+      <button
+        className="ibtn"
+        onClick={p.onOpenSettings}
+        title="Configurações (⌘,)"
+        aria-label="Configurações"
+      >
+        <IconSettings />
       </button>
     </div>
   )
