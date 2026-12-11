@@ -331,11 +331,28 @@ export async function ghCreateRepo(root: string, name: string, isPrivate: boolea
   }
 }
 
-async function hasUpstream(root: string): Promise<boolean> {
-  const branch = await git(root, ['symbolic-ref', '--quiet', 'HEAD'])
+/**
+ * True when the current branch tracks a branch that really exists on its remote.
+ * A vault whose remote is still empty (or was recreated) keeps `branch.<name>.merge`
+ * pointing at a ref the server does not have, and `git pull` then fails with
+ * "no such ref was fetched"; in that case we skip the pull and let the push recreate it.
+ */
+async function hasUpstream(root: string, log: Log): Promise<boolean> {
+  const branch = await git(root, ['symbolic-ref', '--quiet', '--short', 'HEAD'])
   if (branch.code !== 0) return false
-  const upstream = await git(root, ['for-each-ref', '--format=%(upstream)', branch.stdout.trim()])
-  return upstream.code === 0 && !!upstream.stdout.trim()
+  const name = branch.stdout.trim()
+  const remote = await git(root, ['config', '--get', `branch.${name}.remote`])
+  const merge = await git(root, ['config', '--get', `branch.${name}.merge`])
+  if (remote.code !== 0 || merge.code !== 0 || !remote.stdout.trim() || !merge.stdout.trim()) return false
+  const remoteName = remote.stdout.trim()
+  if (remoteName === '.') return false
+  const exists = await git(root, ['ls-remote', '--exit-code', remoteName, merge.stdout.trim()])
+  if (exists.code === 2) {
+    log('info', `O branch ${merge.stdout.trim().replace('refs/heads/', '')} ainda não existe em ${remoteName}; ele será criado no envio.`)
+    return false
+  }
+  // Network or auth errors: keep the pull so its message reaches the log.
+  return true
 }
 
 export async function sync(root: string, log: Log): Promise<SyncResult> {
@@ -348,7 +365,7 @@ export async function sync(root: string, log: Log): Promise<SyncResult> {
       const remote = await git(directory, ['remote', 'get-url', 'origin'])
       if (remote.code !== 0) return { ok: true, message: 'Commit local feito (sem remote)' }
 
-      if (await hasUpstream(directory)) {
+      if (await hasUpstream(directory, log)) {
         const pull = await git(directory, ['pull', '--rebase', '--autostash'], log)
         if (await rebaseInProgress(gitDir)) {
           const abort = await git(directory, ['rebase', '--abort'], log)
