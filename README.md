@@ -41,7 +41,7 @@
   - publicar o vault atual como repositório novo (privado por padrão);
   - sincronizar (`⌘⇧S`): commit + `pull --rebase` + `push`. Em caso de conflito nada é perdido; o app avisa.
 - **Arquivos `.md` comuns** — jogue qualquer `.md` no vault: ele aparece na árvore (com a etiqueta `md`) e abre no editor Markdown, com links `[[...]]`, cores e destaques. Ele é gravado como Markdown puro, então não vira canvas. O **Aa** escolhe a fonte de cada `.md`; essa escolha fica nas preferências do app (não vai no arquivo nem no sync).
-- **`AGENTS.md` para agentes de IA** — todo vault novo ganha um `AGENTS.md` que ensina Codex, Claude, Cursor e outros agentes a escrever notas, sketches, desenhos e boards no formato do Heft. Se o vault já tiver um `AGENTS.md`, o app não mexe nele.
+- **`AGENTS.md` para agentes de IA** — todo vault novo ganha um `AGENTS.md` que ensina Codex, Claude, Cursor e outros agentes a escrever notas, sketches, desenhos e boards no formato do Heft. Se o vault já tiver um `AGENTS.md`, o app não mexe nele. O `AGENTS.md` não aparece na árvore do app (edite-o em outro editor).
 - **Sem login, sem banco** — preferências e abas ficam no `localStorage` do app; seus dados ficam só nos arquivos.
 
 ## Instalação

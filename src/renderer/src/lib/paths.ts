@@ -33,13 +33,18 @@ export function sanitizeName(s: string): string {
 
 const collator = new Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base' })
 
+/** AGENTS.md é para agentes de IA: fica fora da árvore e das sugestões de link. */
+function isHiddenFile(name: string): boolean {
+  return name.toLowerCase() === 'agents.md'
+}
+
 /** Só pastas, sketches .heft.json e arquivos .md; pastas primeiro, ordem natural. */
 export function visibleTree(nodes: TreeNode[]): TreeNode[] {
   const out: TreeNode[] = []
   for (const n of nodes) {
     if (n.name.startsWith('.')) continue
     if (n.kind === 'dir') out.push({ ...n, children: visibleTree(n.children ?? []) })
-    else if (isVaultFile(n.path)) out.push(n)
+    else if (isVaultFile(n.path) && !isHiddenFile(n.name)) out.push(n)
   }
   return out.sort((a, b) =>
     a.kind !== b.kind ? (a.kind === 'dir' ? -1 : 1) : collator.compare(a.name, b.name)
@@ -58,7 +63,7 @@ export function allPathsLower(nodes: TreeNode[], acc = new Set<string>()): Set<s
 /** Caminhos de todos os arquivos abríveis (sketches e .md). */
 export function sketchList(nodes: TreeNode[], acc: string[] = []): string[] {
   for (const n of nodes) {
-    if (n.kind === 'file' && isVaultFile(n.path)) acc.push(n.path)
+    if (n.kind === 'file' && isVaultFile(n.path) && !isHiddenFile(n.name)) acc.push(n.path)
     else if (n.children) sketchList(n.children, acc)
   }
   return acc

@@ -170,6 +170,6 @@ Um board é um quadro de listas e cartões que vive **dentro do canvas**. Os dad
 3. Ids únicos dentro do arquivo; links \`[[...]]\` apontam para títulos que existem (ou serão criados).
 4. Nada fora do vault foi alterado; \`.git/\` intocado. Sincronizar com o GitHub é o botão de sync do app.
 
-> Este arquivo foi criado pelo Apartt Heft ao criar o vault. Pode editar à vontade: o app não o
-> sobrescreve.
+> Este arquivo foi criado pelo Apartt Heft ao criar o vault. Ele não aparece na árvore do app.
+> Pode editar à vontade: o app não o sobrescreve.
 `
