@@ -18,7 +18,7 @@ mac:
       arch: [arm64, x64]
     - target: dmg
       arch: [arm64, x64]
-  identity: null
+  identity: "-"
   hardenedRuntime: false
   gatekeeperAssess: false
   artifactName: Apartt-Heft-${version}-${arch}.${ext}
