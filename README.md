@@ -26,16 +26,19 @@
 - **Vault em pasta** — abra qualquer pasta ou crie uma nova. Subpastas aparecem na barra lateral; criar, renomear, mover (arrastar) e excluir (vai para a Lixeira).
 - **Abas como no navegador** — cada sketch abre numa aba; reordene arrastando, `⌘T` nova, `⌘W` fecha, `⌃Tab` alterna. As abas abertas voltam quando você reabre o app.
 - **Dois modos por sketch** (`⌘E` alterna), no mesmo arquivo:
-  - **Visual**
-    - **Canvas** — quadro infinito com estética desenhada à mão (formas, setas, texto, imagens, exportar PNG/SVG), feito com a biblioteca open source [Excalidraw](https://github.com/excalidraw/excalidraw).
-    - **Board** — listas e cartões estilo kanban com traço à mão: arraste cartões entre listas, etiquetas coloridas, descrição, marcar como feito.
+  - **Visual** — quadro infinito com estética desenhada à mão (formas, setas, texto, imagens, exportar PNG/SVG), feito com a biblioteca open source [Excalidraw](https://github.com/excalidraw/excalidraw). **Boards kanban são elementos do canvas**: insira quantos quiser, mova, redimensione e dê zoom junto com o resto do desenho. Listas e cartões com cantos arredondados, arrastar e soltar, etiquetas, descrição e marcar como feito.
   - **Markdown** — você escreve Markdown e ele já aparece formatado enquanto digita (títulos, negrito, listas, tarefas clicáveis, citações, código, tabelas, imagens). Os marcadores reaparecem só na linha em que está o cursor.
+- **Cores em tudo** — uma paleta padrão (cinza, vermelho, rosa, uva, violeta, azul, ciano, verde-água, verde, amarelo, laranja) com preenchimento semitransparente, como no Excalidraw:
+  - no canvas, pelo painel de estilo de cada elemento;
+  - no board, por lista e por cartão;
+  - no Markdown, selecione um trecho e escolha a cor na barra flutuante (ou pinte o bloco inteiro).
+- **Fontes misturáveis** — À mão (Excalifont), Comum (Nunito) e Terminal (Comic Shanns). Cada arquivo tem sua fonte padrão, e dá para trocar a fonte de um texto do canvas, de um board, de um cartão ou de um trecho do Markdown.
+- **Temas** — claro/escuro (`⌘⇧L`) e cores de destaque da interface (Apartt — bege-marrom, o padrão —, Violeta, Azul, Verde-água, Verde, Laranja, Rosa, Grafite), além da fonte padrão do app (à mão ou comum), na engrenagem da barra de abas.
 - **Links entre sketches** — escreva `[[Nome do sketch]]` (ou `[[Nome|apelido]]`) no Markdown, nos cartões do board ou como link de um elemento do canvas. Clique para abrir; se ainda não existir, o sketch é criado. Ao digitar `[[` aparecem sugestões do vault.
 - **Sync com GitHub nativo** — usa o [GitHub CLI](https://cli.github.com) (`gh`): o app verifica se ele existe, oferece instalar via Homebrew e faz o login pelo navegador. Depois você pode:
   - clonar um repositório seu como vault;
   - publicar o vault atual como repositório novo (privado por padrão);
   - sincronizar (`⌘⇧S`): commit + `pull --rebase` + `push`. Em caso de conflito nada é perdido; o app avisa.
-- **Claro e escuro** (`⌘⇧L`), seguindo o sistema por padrão.
 - **Sem login, sem banco** — preferências e abas ficam no `localStorage` do app; seus dados ficam só nos arquivos.
 
 ## Instalação
@@ -73,9 +76,10 @@ git clone https://github.com/Thisistevin/apartt-heft.git && cd apartt-heft && np
 ## Como funciona
 
 1. Ao abrir, escolha **Abrir pasta**, **Criar vault** ou **Conectar GitHub** (para clonar um repositório existente).
-2. Crie sketches pelo `+` das abas ou pela barra lateral. Cada um começa no modo Visual; troque para Markdown no cabeçalho do editor.
-3. Tudo é salvo automaticamente no disco, meio segundo depois de cada alteração.
-4. Para versionar: clique no status do Git no rodapé da barra lateral. Se a pasta ainda não for um repositório, o app oferece **Publicar no GitHub**; se já for, **Sincronizar**.
+2. Crie sketches pelo `+` das abas ou pela barra lateral. Cada um começa no modo Visual; troque para Markdown no cabeçalho do editor, onde também fica a fonte do arquivo (Aa).
+3. No canvas, use o botão **Board** para inserir um kanban dentro do desenho.
+4. Tudo é salvo automaticamente no disco, meio segundo depois de cada alteração.
+5. Para versionar: clique no status do Git no rodapé da barra lateral. Se a pasta ainda não for um repositório, o app oferece **Publicar no GitHub**; se já for, **Sincronizar**.
 
 ### Atalhos
 
@@ -98,24 +102,33 @@ Cada sketch é um arquivo `Nome.heft.json` (UTF‑8, indentado, bom para diffs n
 ```json
 {
   "type": "apartt-heft",
-  "version": 1,
+  "version": 2,
   "id": "6f1c…",
   "mode": "visual",
-  "visualView": "canvas",
-  "markdown": "# Ideias\nVer também [[Roadmap]]",
-  "canvas": { "elements": [], "appState": { "viewBackgroundColor": "#ffffff" }, "files": {} },
-  "board": {
-    "lists": [
-      { "id": "…", "title": "A fazer", "cards": [{ "id": "…", "title": "Ler [[Pesquisa]]", "labels": ["#e03131"] }] }
-    ]
+  "font": "hand",
+  "markdown": "# Ideias\nVer também [[Roteiro]] e <span data-color=\"blue\">isto em azul</span>",
+  "canvas": {
+    "elements": [{ "type": "embeddable", "link": "heft-board://b1", "x": 0, "y": 0, "width": 900, "height": 420 }],
+    "appState": { "viewBackgroundColor": "#ffffff" },
+    "files": {}
+  },
+  "boards": {
+    "b1": {
+      "title": "Lançamento",
+      "lists": [
+        { "id": "…", "title": "A fazer", "color": "blue", "cards": [{ "id": "…", "title": "Ler [[Pesquisa]]", "color": "yellow" }] }
+      ]
+    }
   },
   "createdAt": "2026-12-11T12:00:00.000Z",
   "updatedAt": "2026-12-11T12:05:00.000Z"
 }
 ```
 
-- `canvas` guarda a cena no formato do Excalidraw (elementos, parte do estado da tela e imagens embutidas).
-- Os três conteúdos (canvas, board e markdown) convivem no mesmo arquivo: trocar de modo não apaga nada.
+- `canvas` guarda a cena no formato do Excalidraw (elementos, parte do estado da tela e imagens embutidas). Cada board é um elemento `embeddable` cujo `link` é `heft-board://<id>`, e o conteúdo dele fica em `boards[id]`.
+- `font` é a fonte padrão do arquivo (`hand`, `sans` ou `mono`); sem ela vale a do app. Cores usam as chaves da paleta (`src/shared/palette.ts`).
+- No Markdown, cor e fonte de trechos usam HTML inline (`<span data-color="…" data-font="…">`), que continua legível no GitHub.
+- Canvas e Markdown convivem no mesmo arquivo: trocar de modo não apaga nada. Arquivos da versão 1 (board separado) são migrados automaticamente.
 - Pastas e arquivos que começam com `.` (como `.git`) não aparecem na barra lateral.
 
 ## Desenvolvimento
@@ -141,11 +154,12 @@ npm run dev
 ```
 src/
   shared/types.ts        contrato: formato do arquivo + API entre processos
+  shared/palette.ts      paleta de cores, temas de destaque e fontes
   main/                  processo principal (janela, menu, vault no disco, git/gh)
   preload/               ponte segura window.heft
   renderer/src/
     App.tsx, components/ shell: tela inicial, sidebar, abas, sync
-    editors/visual/      canvas (Excalidraw) + board kanban (roughjs)
+    editors/visual/      canvas (Excalidraw) com boards kanban embutidos
     editors/markdown/    editor CodeMirror 6 com live preview e [[links]]
 packaging/homebrew/      cask do Homebrew
 scripts/                 ícones e release

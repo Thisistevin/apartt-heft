@@ -2,6 +2,7 @@ import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
 import type { Extension } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import { tags as t } from '@lezer/highlight'
+import { FONTS, PALETTE, fillColor, fontOption, strokeColor, withAlpha, type FontKey } from '@shared/palette'
 import type { Theme } from '../types'
 
 interface Palette {
@@ -66,6 +67,34 @@ function highlight(p: Palette): HighlightStyle {
   ])
 }
 
+type Rules = Record<string, Record<string, string>>
+
+/** Classes de cor (trecho e bloco) e de fonte; o preenchimento tem alpha próprio por tema. */
+function richRules(theme: Theme): Rules {
+  const rules: Rules = {}
+  for (const c of PALETTE) {
+    const fill = fillColor(c.key, theme)
+    const stroke = strokeColor(c.key)
+    rules[`.cm-hc-${c.key}`] = {
+      backgroundColor: fill,
+      color: `color-mix(in srgb, ${stroke} 45%, var(--md-fg))`,
+      textDecorationLine: 'underline',
+      textDecorationColor: withAlpha(stroke, 0.75),
+      textDecorationThickness: '1.5px',
+      textUnderlineOffset: '3px'
+    }
+    rules[`.cm-hb-${c.key}`] = { backgroundColor: fill, borderLeftColor: stroke }
+    rules[`.cm-hb-btn-${c.key}`] = { background: stroke, borderColor: stroke, opacity: '0.9' }
+  }
+  for (const f of FONTS) rules[`.cm-hf-${f.key}`] = { fontFamily: f.css }
+  return rules
+}
+
+/** Fonte base do documento (corpo e títulos); reconfigurável sem recriar o editor. */
+export function fontExtension(font: FontKey): Extension {
+  return EditorView.theme({ '&': { '--md-font': fontOption(font).css } })
+}
+
 export function themeExtension(theme: Theme): Extension {
   const dark = theme === 'dark'
   const p = dark ? DARK : LIGHT
@@ -119,6 +148,7 @@ export function themeExtension(theme: Theme): Extension {
       },
       { dark }
     ),
+    EditorView.theme(richRules(theme), { dark }),
     syntaxHighlighting(highlight(p))
   ]
 }

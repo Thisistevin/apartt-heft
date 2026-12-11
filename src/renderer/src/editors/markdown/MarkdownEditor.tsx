@@ -9,19 +9,24 @@ import { EditorView, drawSelection, dropCursor, keymap, placeholder } from '@cod
 import type { EditorProps } from '../types'
 import { formatKeymap } from './commands'
 import { livePreview } from './livePreview'
-import { themeExtension } from './theme'
+import { richStyle } from './richStyle'
+import { richToolbar } from './richToolbar'
+import { fontExtension, themeExtension } from './theme'
 import { wikilinks } from './wikilinks'
 import './markdown.css'
 
 const SAVE_DEBOUNCE_MS = 300
 
 function countWords(text: string): number {
+  // tags de cor/fonte e comentários de cor de bloco não são palavras
+  text = text.replace(/<\/?span\b[^<>]*>|<!--\s*color:[a-z]+\s*-->/g, '')
   return text.match(/[\p{L}\p{N}][\p{L}\p{N}'’_-]*/gu)?.length ?? 0
 }
 
 export default function MarkdownEditor({
   doc,
   theme,
+  font,
   onChange,
   linkTargets,
   onOpenLink
@@ -29,12 +34,13 @@ export default function MarkdownEditor({
   const hostRef = useRef<HTMLDivElement>(null)
   const viewRef = useRef<EditorView | null>(null)
   const themeCompartment = useRef(new Compartment())
-  const latest = useRef({ onChange, onOpenLink, linkTargets, theme })
+  const fontCompartment = useRef(new Compartment())
+  const latest = useRef({ onChange, onOpenLink, linkTargets, theme, font })
   const [words, setWords] = useState(() => countWords(doc.markdown))
 
   // Callbacks e alvos ficam em ref: o editor é criado uma vez só.
   useEffect(() => {
-    latest.current = { onChange, onOpenLink, linkTargets, theme }
+    latest.current = { onChange, onOpenLink, linkTargets, theme, font }
   })
 
   useEffect(() => {
@@ -66,6 +72,8 @@ export default function MarkdownEditor({
           markdown({ base: markdownLanguage, codeLanguages: languages }),
           placeholder('Comece a escrever… use [[ ]] para citar outro sketch'),
           livePreview(),
+          richStyle(),
+          richToolbar(),
           wikilinks({
             getTargets: () => latest.current.linkTargets,
             onOpen: (target) => latest.current.onOpenLink(target)
@@ -74,6 +82,7 @@ export default function MarkdownEditor({
           keymap.of([...completionKeymap, ...searchKeymap, ...historyKeymap, ...defaultKeymap]),
           search({ top: true }),
           themeCompartment.current.of(themeExtension(latest.current.theme)),
+          fontCompartment.current.of(fontExtension(latest.current.font)),
           EditorView.updateListener.of((u) => {
             if (!u.docChanged) return
             pending = true
@@ -97,6 +106,10 @@ export default function MarkdownEditor({
   useEffect(() => {
     viewRef.current?.dispatch({ effects: themeCompartment.current.reconfigure(themeExtension(theme)) })
   }, [theme])
+
+  useEffect(() => {
+    viewRef.current?.dispatch({ effects: fontCompartment.current.reconfigure(fontExtension(font)) })
+  }, [font])
 
   return (
     <div className="md-editor">

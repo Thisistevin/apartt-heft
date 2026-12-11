@@ -23,7 +23,8 @@
   outline: none;
 }
 .md-editor .cm-scroller {
-  font-family: var(--font-ui, system-ui, -apple-system, 'Segoe UI', sans-serif);
+  /* --md-font vem da fonte do documento (MarkdownEditor/theme); o fallback é a fonte da UI */
+  font-family: var(--md-font, var(--font-ui, system-ui, -apple-system, 'Segoe UI', sans-serif));
   font-size: 16px;
   line-height: 1.7;
   overflow: auto;
@@ -54,7 +55,9 @@
 }
 
 /* ---------- marcadores ---------- */
-.md-editor .cm-md-mark {
+.md-editor .cm-md-mark,
+.md-editor .cm-md-mark * {
+  /* inclui o realce do parser (tags HTML, comentários) dentro do marcador */
   color: var(--md-muted);
   font-weight: 400;
   font-style: normal;
@@ -67,7 +70,7 @@
 .md-editor .cm-md-h4,
 .md-editor .cm-md-h5,
 .md-editor .cm-md-h6 {
-  font-family: var(--font-hand, 'Excalifont', 'Virgil', cursive);
+  /* mesma família do documento: só o tamanho/peso dá destaque */
   font-weight: 700;
   line-height: 1.25;
   padding-top: 0.5em;
@@ -229,3 +232,138 @@
   border: 1px dashed var(--md-border);
   border-radius: 8px;
 }
+
+/* ---------- cor e fonte em trechos (<span data-color data-font>, ==destaque==) ---------- */
+.md-editor .cm-hs {
+  padding: 0.04em 0.28em;
+  margin: 0 -0.04em;
+  border-radius: 0.4em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.md-editor .cm-hs:not(.cm-hc) {
+  /* só fonte: sem fundo nem padding extra */
+  padding: 0;
+  margin: 0;
+}
+
+/* ---------- cor de bloco (<!-- color:x --> no fim da linha) ---------- */
+.md-editor .cm-line {
+  position: relative;
+}
+.md-editor .cm-hb {
+  /* a barra lateral fica na margem: o texto continua alinhado com o resto do documento */
+  margin-left: -18px;
+  margin-right: -10px;
+  padding-left: 14px;
+  padding-right: 10px;
+  border-left: 4px solid transparent;
+}
+.md-editor .cm-hb-first {
+  border-top-left-radius: 8px;
+  border-top-right-radius: 8px;
+}
+.md-editor .cm-hb-last {
+  border-bottom-left-radius: 8px;
+  border-bottom-right-radius: 8px;
+}
+/* botão discreto na margem esquerda da linha ativa */
+.md-editor .cm-hb-btn {
+  position: absolute;
+  left: -30px;
+  top: 0.55em;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 1.5px solid var(--md-muted);
+  background: conic-gradient(#e03131, #f59f00, #37b24d, #1098ad, #1c7ed6, #ae3ec9, #e03131);
+  opacity: 0.38;
+  cursor: pointer;
+  user-select: none;
+  transition: opacity 0.12s;
+}
+.md-editor .cm-hb .cm-hb-btn {
+  left: -12px;
+}
+.md-editor .cm-hb-btn:hover {
+  opacity: 1;
+}
+
+/* ---------- barra flutuante / menu de cor do bloco ---------- */
+/* some quando o editor perde o foco (os botões não roubam o foco) */
+.md-editor .cm-editor:not(.cm-focused) .cm-hc-toolbar {
+  visibility: hidden;
+}
+.md-editor .cm-hc-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 8px;
+  font-family: var(--font-ui, system-ui, sans-serif);
+  font-size: 13px;
+  line-height: 1;
+  user-select: none;
+}
+.md-editor .cm-hc-group {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.md-editor .cm-hc-sep {
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  background: var(--md-border);
+}
+.md-editor .cm-hc-label {
+  color: var(--md-muted);
+  font-size: 12px;
+  margin-right: 4px;
+}
+.md-editor .cm-hc-dot {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  background: var(--dot, transparent);
+  background-clip: padding-box;
+  box-shadow: 0 0 0 1px var(--md-border);
+  cursor: pointer;
+}
+.md-editor .cm-hc-dot:hover {
+  transform: scale(1.18);
+}
+.md-editor .cm-hc-dot.cm-hc-active {
+  box-shadow: 0 0 0 2px var(--md-fg);
+}
+.md-editor .cm-hc-dot-none {
+  background: linear-gradient(135deg, transparent 45%, var(--md-muted) 45%, var(--md-muted) 55%, transparent 55%);
+  background-clip: padding-box;
+}
+.md-editor .cm-hc-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--md-fg);
+  font-size: 14px;
+  cursor: pointer;
+}
+.md-editor .cm-hc-btn:hover {
+  background: var(--md-code-bg);
+}
+.md-editor .cm-hc-btn.cm-hc-active {
+  border-color: var(--md-accent);
+  color: var(--md-accent);
+}
+.md-editor .cm-hc-bold { font-weight: 800; }
+.md-editor .cm-hc-italic { font-style: italic; }
+.md-editor .cm-hc-code { font-family: var(--font-mono, ui-monospace, Menlo, monospace); font-size: 12px; }

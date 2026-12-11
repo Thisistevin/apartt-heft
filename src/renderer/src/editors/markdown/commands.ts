@@ -3,7 +3,7 @@ import { EditorSelection, type EditorState, type Text } from '@codemirror/state'
 import type { Command, KeyBinding } from '@codemirror/view'
 
 /** Cmd/Ctrl+B e Cmd/Ctrl+I: envolve (ou desembrulha) a seleção com o marcador. */
-function toggleWrap(marker: string): Command {
+export function toggleWrap(marker: string): Command {
   const m = marker.length
   return (view) => {
     const { state } = view
@@ -111,6 +111,7 @@ const listOutdent: Command = (view) => {
 export const formatKeymap: readonly KeyBinding[] = [
   { key: 'Mod-b', run: toggleWrap('**'), preventDefault: true },
   { key: 'Mod-i', run: toggleWrap('*'), preventDefault: true },
+  { key: 'Mod-Shift-h', run: toggleWrap('=='), preventDefault: true },
   { key: 'Tab', run: listIndent },
   { key: 'Shift-Tab', run: listOutdent }
 ]
