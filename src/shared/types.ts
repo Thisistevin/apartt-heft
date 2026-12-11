@@ -1,11 +1,14 @@
 // Contrato compartilhado entre main, preload e renderer.
 // Mudanças aqui afetam o formato dos arquivos no disco: mantenha retrocompatível.
+import type { ColorKey, FontKey } from './palette'
+export type { ColorKey, FontKey } from './palette'
 
 export const HEFT_EXT = '.heft.json'
 export const HEFT_TYPE = 'apartt-heft'
-export const HEFT_VERSION = 1
+export const HEFT_VERSION = 2
 
 export type EditorMode = 'visual' | 'markdown'
+/** @deprecated v1: o board agora é um elemento dentro do canvas. Mantido só para ler arquivos antigos. */
 export type VisualView = 'canvas' | 'board'
 
 export interface BoardCard {
@@ -15,17 +18,29 @@ export interface BoardCard {
   /** cores livres em hex, ex.: "#e03131" */
   labels?: string[]
   done?: boolean
+  /** cor do cartão (preenchimento semitransparente da paleta) */
+  color?: ColorKey
+  /** fonte do cartão; ausente = fonte do board */
+  font?: FontKey
 }
 
 export interface BoardList {
   id: string
   title: string
   cards: BoardCard[]
+  /** cor da lista (preenchimento semitransparente da paleta) */
+  color?: ColorKey
 }
 
 export interface BoardData {
+  title?: string
   lists: BoardList[]
+  /** fonte do board; ausente = fonte do documento */
+  font?: FontKey
 }
+
+/** Prefixo do `link` do elemento `embeddable` do Excalidraw que hospeda um board: `heft-board://<boardId>` */
+export const BOARD_LINK_PREFIX = 'heft-board://'
 
 /** Cena do Excalidraw, serializada como JSON simples. */
 export interface CanvasData {
@@ -40,10 +55,19 @@ export interface HeftDocument {
   version: number
   id: string
   mode: EditorMode
-  visualView: VisualView
+  /** fonte padrão deste arquivo; ausente = padrão do app */
+  font?: FontKey
   markdown: string
   canvas: CanvasData
-  board: BoardData
+  /**
+   * Boards embutidos no canvas, por id. Cada um é desenhado por um elemento `embeddable`
+   * do Excalidraw cujo `link` é `heft-board://<id>`.
+   */
+  boards: Record<string, BoardData>
+  /** @deprecated v1 */
+  visualView?: VisualView
+  /** @deprecated v1: board único. `parseDocument` migra para `boards`. */
+  board?: BoardData
   createdAt: string
   updatedAt: string
 }
@@ -184,16 +208,9 @@ export function newDocument(mode: EditorMode = 'visual'): HeftDocument {
     version: HEFT_VERSION,
     id: cryptoId(),
     mode,
-    visualView: 'canvas',
     markdown: '',
     canvas: { elements: [], appState: {}, files: {} },
-    board: {
-      lists: [
-        { id: cryptoId(), title: 'A fazer', cards: [] },
-        { id: cryptoId(), title: 'Fazendo', cards: [] },
-        { id: cryptoId(), title: 'Feito', cards: [] }
-      ]
-    },
+    boards: {},
     createdAt: now,
     updatedAt: now
   }
@@ -208,12 +225,36 @@ export function parseDocument(raw: string): HeftDocument {
     data = {}
   }
   const base = newDocument()
+  const boards: Record<string, BoardData> =
+    data.boards && typeof data.boards === 'object' ? { ...data.boards } : {}
+  // v1 -> v2: o board único com conteúdo vira um board órfão; o editor visual o
+  // posiciona no canvas na primeira abertura (boards sem elemento são posicionados).
+  const legacy = data.board
+  if (!data.boards && legacy && Array.isArray(legacy.lists) && legacy.lists.some((l) => l.cards?.length)) {
+    boards[cryptoId()] = { title: 'Board', lists: legacy.lists }
+  }
+  const { board: _legacyBoard, visualView: _legacyView, ...rest } = data
+  void _legacyBoard
+  void _legacyView
   return {
     ...base,
-    ...data,
+    ...rest,
     type: HEFT_TYPE,
+    version: HEFT_VERSION,
     canvas: { ...base.canvas, ...(data.canvas ?? {}) },
-    board: data.board && Array.isArray(data.board.lists) ? data.board : base.board
+    boards
+  }
+}
+
+/** Board novo com as três listas padrão. */
+export function newBoard(title = 'Board'): BoardData {
+  return {
+    title,
+    lists: [
+      { id: cryptoId(), title: 'A fazer', cards: [], color: 'blue' },
+      { id: cryptoId(), title: 'Fazendo', cards: [], color: 'yellow' },
+      { id: cryptoId(), title: 'Feito', cards: [], color: 'green' }
+    ]
   }
 }
 
