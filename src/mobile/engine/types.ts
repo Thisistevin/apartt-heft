@@ -53,8 +53,12 @@ export interface MobileEngine {
   /** Só arquivos do vault (`isVaultFile`) e as pastas que os contêm, na ordem do app de desktop. */
   listTree(): Promise<TreeNode[]>
   readFile(path: string): Promise<string>
-  /** Grava no cache e agenda o envio. Conteúdo igual (`sameContent`) não conta como alteração. */
-  writeFile(path: string, text: string): Promise<void>
+  /**
+   * Grava no cache e agenda o envio. Conteúdo igual (`sameContent`) não conta como alteração.
+   * `seen` é o último texto que o editor leu ou gravou: se o sync trouxe outra versão desde então,
+   * ela vai para uma cópia, cujo caminho é devolvido.
+   */
+  writeFile(path: string, text: string, seen?: string): Promise<string | void>
   /** Falha se o destino existir (comparação sem diferenciar maiúsculas). */
   rename(from: string, to: string): Promise<void>
   remove(path: string): Promise<void>
