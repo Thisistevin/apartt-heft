@@ -1,6 +1,7 @@
 // Contrato compartilhado entre main, preload e renderer.
 // Mudanças aqui afetam o formato dos arquivos no disco: mantenha retrocompatível.
 import type { ColorKey, FontKey } from './palette'
+import type { ConflictInfo, ConflictResolution, Device } from './sync'
 export type { ColorKey, FontKey } from './palette'
 
 export const HEFT_EXT = '.heft.json'
@@ -114,6 +115,24 @@ export interface RemoteRepo {
 export interface SyncResult {
   ok: boolean
   message: string
+  /** arquivos que precisam da escolha do usuário; nada foi enviado enquanto houver algum */
+  conflicts?: ConflictInfo[]
+}
+
+export interface SyncOptions {
+  device: Device
+  resolutions?: ConflictResolution[]
+}
+
+/** Resultado da checagem do GitHub. Ela nunca cria commit nem envia nada. */
+export interface RemoteCheck {
+  /** false = sem remote, offline ou sem acesso; `message` explica quando houver o que explicar */
+  ok: boolean
+  message?: string
+  /** o vault local foi atualizado (fast-forward, só quando não há alteração local) */
+  updated: boolean
+  /** arquivos alterados aqui e no GitHub */
+  conflicts: ConflictInfo[]
 }
 
 /** Linhas de saída de comandos longos (instalar gh, login, clone, sync). */
