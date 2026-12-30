@@ -3,7 +3,7 @@ import { errMessage } from '@renderer/lib/errors'
 import { getMdFont, setMdFont } from '@renderer/lib/mdFonts'
 import { dirname, sanitizeName, sketchList } from '@renderer/lib/paths'
 import { fileExt, isMarkdownFile, titleFromPath, type HeftDocument } from '@shared/types'
-import { FileSession, type SessionEvent } from '../lib/session'
+import { FileSession, settle, type SessionEvent } from '../lib/session'
 import { availableModes, boardIds, initialMode, patchDoc, readDoc, type DocPatch, type ViewMode } from '../lib/doc'
 import { createFile, takenPaths } from '../lib/files'
 import { addRecent, getMode, remapPrefs, setMode } from '../lib/prefs'
@@ -53,13 +53,13 @@ export default function FileScreen({ path, boardId }: { path: string; boardId?: 
             : 'Este arquivo foi apagado no GitHub.'
         )
         void refreshTree()
-        home({ name: 'home' })
+        // a gravação pode terminar depois de o usuário já ter ido para outra tela
+        if (alive) home({ name: 'home' })
       }
     }
-    engine
-      .readFile(path)
-      .then((raw) => {
-        if (!alive) return
+    settle(path)
+      .then(async (left) => ({ left, raw: left ? left.base : await engine.readFile(path) }))
+      .then(({ left, raw }) => {
         current = new FileSession(
           {
             readFile: (p) => engine.readFile(p),
@@ -71,6 +71,9 @@ export default function FileScreen({ path, boardId }: { path: string; boardId?: 
           raw,
           onEvent
         )
+        if (left) current.update(left.text)
+        // saiu antes de abrir: só interessa o rascunho recuperado
+        if (!alive) return void current.dispose()
         setSession(current)
         setFailure('')
         const { vault: open, sync } = appRef.current
@@ -163,6 +166,8 @@ export default function FileScreen({ path, boardId }: { path: string; boardId?: 
         return app.toast('Já existe um arquivo com esse nome nessa pasta.')
       }
       await session.flush()
+      // a gravação falhou (o aviso já apareceu): renomear agora levaria a versão antiga
+      if (session.dirty) return
       session.close()
       await engine.rename(path, to)
       remapPrefs(vault.nwo, path, to)
@@ -201,6 +206,7 @@ export default function FileScreen({ path, boardId }: { path: string; boardId?: 
 
   const board = (selected: string | undefined, onSelect: (id: string) => void): React.JSX.Element => (
     <BoardPane
+      session={session!}
       doc={doc!}
       getDoc={getDoc}
       apply={apply}
@@ -231,7 +237,7 @@ export default function FileScreen({ path, boardId }: { path: string; boardId?: 
           value={mode}
           options={modes.map((m) => ({ value: m, label: MODE_NAMES[m] }))}
           onChange={(next) => {
-            session?.collect?.()
+            session?.collect()
             setModeState(next)
             if (vault) setMode(vault.nwo, path, next)
           }}

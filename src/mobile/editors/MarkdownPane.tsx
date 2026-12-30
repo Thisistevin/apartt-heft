@@ -93,13 +93,10 @@ export default function MarkdownPane({ session, doc, theme, font, linkTargets, o
 
   useEffect(() => {
     // o editor agrupa as teclas: antes de gravar ou comparar, busca o que só está na tela
-    session.collect = () => {
+    return session.onCollect(() => {
       const text = viewRef.current?.state.doc.toString()
       if (text !== undefined && text !== seen.current) emit(text)
-    }
-    return () => {
-      session.collect = null
-    }
+    })
   }, [session, emit])
 
   const run = (action: (view: EditorView) => void): void => {

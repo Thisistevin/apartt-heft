@@ -1,6 +1,8 @@
 // Service worker do PWA: guarda o app e os editores para abrir offline. A build preenche a versão
 // e a lista de arquivos. Só atende a mesma origem; api.github.com nunca passa por aqui.
-const CACHE = 'heft-app-__VERSION__'
+// duas instalações na mesma origem (pastas diferentes) não apagam o cache uma da outra
+const PREFIX = `heft-app-${self.registration.scope}-`
+const CACHE = PREFIX + '__VERSION__'
 const FILES = __FILES__
 
 self.addEventListener('install', (event) => {
@@ -14,7 +16,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('heft-app-') && k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith(PREFIX) && k !== CACHE).map((k) => caches.delete(k))))
   )
 })
 

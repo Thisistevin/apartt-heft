@@ -258,7 +258,7 @@ export function parseDocument(raw: string): HeftDocument {
   // posiciona no canvas na primeira abertura (boards sem elemento são posicionados).
   const legacy = data.board
   if (!data.boards && legacy && Array.isArray(legacy.lists) && legacy.lists.some((l) => l.cards?.length)) {
-    boards[cryptoId()] = { title: 'Board', lists: legacy.lists }
+    boards[cryptoId()] = { ...legacy, title: legacy.title || 'Board', lists: legacy.lists }
   }
   const { board: _legacyBoard, visualView: _legacyView, ...rest } = data
   void _legacyBoard

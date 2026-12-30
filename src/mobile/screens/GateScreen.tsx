@@ -15,12 +15,13 @@ export default function GateScreen({ kind }: { kind: Gate }): React.JSX.Element 
           <ol className="hm-steps">
             <li>
               <span>
-                Toque em <strong>Compartilhar</strong> <IconShare /> na barra do Safari.
+                Toque em <strong>Compartilhar</strong> <IconShare /> na barra do Safari. Se não aparecer, toque antes em
+                <strong> •••</strong>.
               </span>
             </li>
             <li>
               <span>
-                Escolha <strong>Adicionar à Tela de Início</strong>.
+                Escolha <strong>Adicionar à Tela de Início</strong> e mantenha “Abrir como app web” ligado.
               </span>
             </li>
             <li>

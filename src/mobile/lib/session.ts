@@ -24,13 +24,27 @@ export function flushAll(): Promise<void> {
   return Promise.all([...open].map((s) => s.flush())).then(() => undefined)
 }
 
+/**
+ * Antes de abrir um arquivo: espera o que outra sessão do mesmo caminho ainda está gravando.
+ * Se a gravação falhou, devolve o rascunho dela para a sessão nova continuar de onde parou.
+ */
+export async function settle(path: string): Promise<{ base: string; text: string } | null> {
+  let left: { base: string; text: string } | null = null
+  for (const old of [...open].filter((s) => s.path === path)) {
+    await old.flush()
+    if (old.dirty) left = old.draft()
+    old.close()
+  }
+  return left
+}
+
 export class FileSession {
   /** conteúdo atual, com o que ainda não foi gravado */
   text: string
   /** muda quando o conteúdo é trocado por fora: o editor precisa remontar */
   revision = 0
-  /** o editor entrega aqui o que ainda está só na tela */
-  collect: (() => void) | null = null
+  /** cada editor entrega por aqui o que ainda está só na tela */
+  private readonly collectors = new Set<() => void>()
   private base: string
   private timer: ReturnType<typeof setTimeout> | null = null
   private queue: Promise<void> = Promise.resolve()
@@ -52,6 +66,20 @@ export class FileSession {
     return !sameContent(this.path, this.text, this.base)
   }
 
+  draft(): { base: string; text: string } {
+    return { base: this.base, text: this.text }
+  }
+
+  /** Registra um editor; devolve como desfazer. */
+  onCollect(fn: () => void): () => void {
+    this.collectors.add(fn)
+    return () => void this.collectors.delete(fn)
+  }
+
+  collect(): void {
+    for (const fn of [...this.collectors]) fn()
+  }
+
   update(next: string): void {
     if (this.closed || next === this.text) return
     open.add(this)
@@ -62,7 +90,7 @@ export class FileSession {
 
   flush(): Promise<void> {
     if (this.closed) return this.queue
-    this.collect?.()
+    this.collect()
     if (this.timer) clearTimeout(this.timer)
     this.timer = null
     return this.enqueue(() => this.write())
@@ -71,11 +99,11 @@ export class FileSession {
   /** O motor avisou que este arquivo mudou no cache. */
   externalChange(): Promise<void> {
     if (this.closed) return this.queue
-    this.collect?.()
+    this.collect()
     return this.enqueue(async () => {
       const current = await this.read()
       // o que foi digitado durante a leitura também conta
-      this.collect?.()
+      this.collect()
       if (current !== null && sameContent(this.path, current, this.base)) return
       if (this.dirty) return this.write()
       if (current === null) return this.emit({ type: 'gone' })
@@ -84,12 +112,15 @@ export class FileSession {
     })
   }
 
-  /** Grava e deixa de ser uma sessão ativa. Uma alteração atrasada (painel fechando) ainda é aceita. */
+  /**
+   * Grava e deixa de ser uma sessão ativa. Uma alteração atrasada (painel fechando) ainda é aceita,
+   * e o que não conseguiu gravar continua na fila de `flushAll`.
+   */
   dispose(): Promise<void> {
     const done = this.flush()
-    this.collect = null
+    this.collectors.clear()
     return done.then(() => {
-      if (!this.timer) open.delete(this)
+      if (!this.timer && !this.dirty) open.delete(this)
     })
   }
 
@@ -98,7 +129,7 @@ export class FileSession {
     this.closed = true
     if (this.timer) clearTimeout(this.timer)
     this.timer = null
-    this.collect = null
+    this.collectors.clear()
     open.delete(this)
   }
 
@@ -134,8 +165,15 @@ export class FileSession {
   private async keepDeleted(): Promise<void> {
     const taken = await this.io.takenPaths()
     const copy = conflictCopyPath(this.path, this.io.deviceName(), new Date(), (p) => taken.has(p.toLowerCase()))
-    this.collect?.()
-    await this.io.writeFile(copy, this.text, '')
+    this.collect()
+    let saved = ''
+    // o que for digitado enquanto a cópia é gravada também entra nela
+    do {
+      const snapshot = this.text
+      await this.io.writeFile(copy, snapshot, saved)
+      saved = snapshot
+      this.collect()
+    } while (this.text !== saved)
     this.adopt('')
     this.emit({ type: 'gone', copy })
   }

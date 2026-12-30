@@ -8,10 +8,12 @@ import { IconPlus } from '@renderer/components/Icons'
 import Sheet from '../ui/Sheet'
 import { IconMore } from '../ui/Icons'
 import { boardIds, type DocPatch } from '../lib/doc'
+import type { FileSession } from '../lib/session'
 import { addCard, addList, findCard, patchCard, renameList } from './boardOps'
 import CardSheet from './CardSheet'
 
 interface Props {
+  session: FileSession
   doc: HeftDocument
   getDoc: () => HeftDocument | null
   apply: (patch: DocPatch) => void
@@ -27,7 +29,7 @@ function tint(card: BoardCard | BoardList, theme: Theme): React.CSSProperties {
   return { '--hm-tint': fillColor(card.color, theme), '--hm-stroke': strokeColor(card.color) } as React.CSSProperties
 }
 
-export default function BoardPane({ doc, getDoc, apply, selected, onSelect, theme, font, onOpenLink }: Props): React.JSX.Element {
+export default function BoardPane({ session, doc, getDoc, apply, selected, onSelect, theme, font, onOpenLink }: Props): React.JSX.Element {
   const ids = boardIds(doc)
   const id = selected && ids.includes(selected) ? selected : ids[0]
   const board = id ? doc.boards[id] : undefined
@@ -153,7 +155,7 @@ export default function BoardPane({ doc, getDoc, apply, selected, onSelect, them
                 ))}
                 {!list.cards.length && <p className="hm-muted">Nenhum cartão aqui.</p>}
               </div>
-              <NewCard onAdd={(title) => change((b) => addCard(b, list.id, title))} />
+              <NewCard session={session} onAdd={(title) => change((b) => addCard(b, list.id, title))} />
             </div>
           </section>
         ))}
@@ -208,16 +210,35 @@ export default function BoardPane({ doc, getDoc, apply, selected, onSelect, them
   )
 }
 
-function NewCard({ onAdd }: { onAdd: (title: string) => void }): React.JSX.Element {
+function NewCard({ session, onAdd }: { session: FileSession; onAdd: (title: string) => void }): React.JSX.Element {
   const [text, setText] = useState('')
+  const commit = (): void => {
+    if (text.trim()) onAdd(text.trim())
+    setText('')
+  }
+  const commitRef = useRef(commit)
+  commitRef.current = commit
+
+  // esconder o app ou voltar com o gesto do iOS não passa pelo `blur`
+  useEffect(() => {
+    const onHide = (): void => {
+      if (document.visibilityState !== 'hidden') return
+      commitRef.current()
+      void session.flush()
+    }
+    document.addEventListener('visibilitychange', onHide)
+    return () => {
+      document.removeEventListener('visibilitychange', onHide)
+      commitRef.current()
+    }
+  }, [session])
+
   return (
     <form
       className="hm-new-card"
       onSubmit={(e) => {
         e.preventDefault()
-        if (!text.trim()) return
-        onAdd(text.trim())
-        setText('')
+        commit()
       }}
     >
       <input
@@ -228,10 +249,7 @@ function NewCard({ onAdd }: { onAdd: (title: string) => void }): React.JSX.Eleme
         value={text}
         onChange={(e) => setText(e.target.value)}
         // o que foi digitado vira cartão mesmo se o teclado for fechado
-        onBlur={() => {
-          if (text.trim()) onAdd(text.trim())
-          setText('')
-        }}
+        onBlur={commit}
       />
       <button type="submit" className="hm-icon" aria-label="Adicionar cartão" onMouseDown={(e) => e.preventDefault()}>
         <IconPlus />

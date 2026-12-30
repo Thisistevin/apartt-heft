@@ -137,7 +137,7 @@ export default function CanvasPane({ session, doc, getDoc, apply, theme, font, o
   }
 
   /** Grava o rascunho do painel. Se o texto mudou por fora, entra como texto novo: nada se perde. */
-  const commit = (): void => {
+  const commit = (closing = false): void => {
     const open = panelRef.current
     const current = getDoc()
     if (!open || !current) return
@@ -150,7 +150,7 @@ export default function CanvasPane({ session, doc, getDoc, apply, theme, font, o
     const target = id ? elements.find((e) => e.id === id && !e.isDeleted) : undefined
     const changedOutside = !!id && (!target || cleanText(target.originalText ?? target.text ?? '') !== cleanText(open.initial))
     if (!draft.trim()) {
-      if (id) toast('Para apagar um texto, use o app de desktop. Nada mudou.')
+      if (id && closing) toast('Para apagar um texto, use o app de desktop. Nada mudou.')
       return
     }
     if (id && !changedOutside) next = editText(elements, id, draft, measure)
@@ -167,6 +167,18 @@ export default function CanvasPane({ session, doc, getDoc, apply, theme, font, o
   }
   const commitRef = useRef(commit)
   commitRef.current = commit
+
+  // o rascunho entra na versão deste aparelho antes de sincronizar, comparar ou resolver um conflito
+  useEffect(() => session.onCollect(() => commitRef.current()), [session])
+
+  // arquivo trocado por fora: o painel não pode reaplicar um texto que não existe mais
+  useEffect(() => {
+    const open = panelRef.current
+    const current = getDoc()
+    if (!open?.id || !current) return
+    const target = elementsOf(current).find((e) => e.id === open.id && !e.isDeleted)
+    if (!target || cleanText(target.originalText ?? target.text ?? '') !== cleanText(open.initial)) setPanel(null)
+  }, [session.revision, getDoc])
 
   useEffect(() => {
     const onHide = (): void => {
@@ -195,7 +207,7 @@ export default function CanvasPane({ session, doc, getDoc, apply, theme, font, o
     const open = panelRef.current
     if (!open) return
     await loadFont(open.family, open.draft)
-    commitRef.current()
+    commitRef.current(true)
     setPanel(null)
   }
 

@@ -39,7 +39,7 @@
 - **Sync com GitHub nativo** — usa o [GitHub CLI](https://cli.github.com) (`gh`): o app verifica se ele existe, oferece instalar via Homebrew e faz o login pelo navegador. Depois você pode:
   - clonar um repositório seu como vault;
   - publicar o vault atual como repositório novo (privado por padrão);
-  - sincronizar (`⌘⇧S`): commit + `pull --rebase` + `push`. Em caso de conflito nada é perdido; o app avisa.
+  - sincronizar (`⌘⇧S`): commit, junção com o que veio do GitHub e `push`. O app confere o GitHub ao abrir e ao voltar para ele. Se o mesmo arquivo mudou em dois aparelhos, você escolhe: manter as duas versões, a deste Mac ou a do GitHub.
 - **Arquivos `.md` comuns** — jogue qualquer `.md` no vault: ele aparece na árvore (com a etiqueta `md`) e abre no editor Markdown, com links `[[...]]`, cores e destaques. Ele é gravado como Markdown puro, então não vira canvas. O **Aa** escolhe a fonte de cada `.md`; essa escolha fica nas preferências do app (não vai no arquivo nem no sync).
 - **`AGENTS.md` para agentes de IA** — todo vault novo ganha um `AGENTS.md` que ensina Codex, Claude, Cursor e outros agentes a escrever notas, sketches, desenhos e boards no formato do Heft. Se o vault já tiver um `AGENTS.md`, o app não mexe nele. O `AGENTS.md` não aparece na árvore do app (edite-o em outro editor).
 - **Sem login, sem banco** — preferências e abas ficam no `localStorage` do app; seus dados ficam só nos arquivos.
@@ -75,6 +75,24 @@ Requer Node.js 20+.
 ```bash
 git clone https://github.com/Thisistevin/apartt-heft.git && cd apartt-heft && npm install && npm run dev
 ```
+
+## Heft no iPhone (PWA)
+
+Uma versão web instalável, só para iPhone e iPad, que abre os vaults que já estão no GitHub. Não há servidor nem conta do Heft: o aparelho fala direto com a API do GitHub.
+
+- **O que dá para fazer:** ler e editar notas Markdown, usar os boards em tela cheia (uma lista por vez) e, no canvas, ver o desenho, editar os textos que existem e adicionar texto. Desenhar continua no Mac.
+- **Offline:** o que já foi baixado abre e pode ser editado sem internet; o envio acontece quando a conexão volta.
+- **Conflitos:** as mesmas três escolhas do Mac, com o nome do aparelho que mudou o arquivo. Cada commit registra o aparelho (`Heft-Device`).
+
+### Instalar
+
+1. No Safari, abra o endereço onde o Heft foi publicado, toque em **Compartilhar** (no iOS 26, dentro de **•••**) e em **Adicionar à Tela de Início**.
+2. Abra pelo ícone e siga os passos para criar um [token fine-grained](https://github.com/settings/personal-access-tokens/new) do GitHub, só com o repositório do vault e **Contents: Read and write**.
+3. Cole o token no app. Ele fica guardado apenas naquele aparelho; para cortar o acesso, revogue-o no GitHub.
+
+### Publicar
+
+`npm run mobile:build` gera uma pasta estática em `out/mobile`, que serve em qualquer hospedagem HTTPS. Use um domínio só do Heft: outros sites no mesmo domínio poderiam ler o token.
 
 ## Como funciona
 
@@ -149,6 +167,10 @@ npm run dev
 | `npm run dev` | App em modo desenvolvimento com hot reload |
 | `npm run typecheck` | Checagem de tipos (main + renderer) |
 | `npm run build` | Compila para `out/` |
+| `npm test` | Testes de sync e da versão do iPhone |
+| `npm run mobile:dev` | Versão do iPhone em desenvolvimento (`?dev` abre no computador) |
+| `npm run mobile:mock` | GitHub falso em `localhost:8787`, para testar sem token real |
+| `npm run mobile:build` | Gera a versão do iPhone em `out/mobile` |
 | `npm run dist` | Gera `.zip` e `.dmg` (arm64 e x64) em `dist/` |
 | `npm run icons` | Regera os ícones a partir do "A" da Apartt (requer Python + Pillow) |
 
@@ -164,6 +186,7 @@ src/
     App.tsx, components/ shell: tela inicial, sidebar, abas, sync
     editors/visual/      canvas (Excalidraw) com boards kanban embutidos
     editors/markdown/    editor CodeMirror 6 com live preview e [[links]]
+  mobile/                versão do iPhone: engine/ (sync pela API do GitHub) e interface
 packaging/homebrew/      cask do Homebrew
 scripts/                 ícones e release
 ```
