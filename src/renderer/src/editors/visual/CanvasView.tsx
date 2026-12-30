@@ -37,6 +37,9 @@ const APP_STATE_KEYS = [
   'currentItemRoundness'
 ] as const
 
+/** Posição da tela: vai junto quando algo muda, mas sozinha não conta como alteração. */
+const VIEW_KEYS = { scrollX: undefined, scrollY: undefined, zoom: undefined }
+
 const SAVE_DEBOUNCE_MS = 300
 
 type AnyRecord = Record<string, unknown>
@@ -225,7 +228,7 @@ export default function CanvasView({ canvas, store, theme, font, linkTargets, on
         hashElementsVersion(elements as never),
         elements.length,
         Object.keys(f).sort().join(','),
-        JSON.stringify(pickAppState(appState))
+        JSON.stringify({ ...pickAppState(appState), ...VIEW_KEYS })
       ].join('|')
       // A primeira chamada é o estado recém-carregado (pode estar normalizado pelo Excalidraw):
       // vira a linha de base e não é gravada.

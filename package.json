@@ -16,6 +16,11 @@
     "build": "electron-vite build",
     "preview": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
+    "test": "node scripts/test.mjs",
+    "mobile:dev": "vite -c vite.mobile.config.ts",
+    "mobile:build": "vite build -c vite.mobile.config.ts",
+    "mobile:preview": "vite preview -c vite.mobile.config.ts",
+    "mobile:mock": "node scripts/mock-github.mjs",
     "icons": "python3 scripts/make_icons.py",
     "dist": "npm run build && electron-builder --mac --publish never",
     "dist:all": "npm run build && electron-builder --mac --win --linux --publish never"

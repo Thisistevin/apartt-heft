@@ -16,6 +16,7 @@ interface Props {
   creatingFolder: string | null
   gitStatus: GitStatus | null
   syncing: boolean
+  conflicts: number
   logOpen: boolean
   onResize: (width: number) => void
   onToggle: (path: string) => void
@@ -80,6 +81,7 @@ export default function Sidebar(p: Props): React.JSX.Element {
       <SyncFooter
         status={p.gitStatus}
         syncing={p.syncing}
+        conflicts={p.conflicts}
         logOpen={p.logOpen}
         onSync={p.onSync}
         onToggleLog={p.onToggleLog}

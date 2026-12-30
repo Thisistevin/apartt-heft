@@ -1,6 +1,7 @@
 // Contrato compartilhado entre main, preload e renderer.
 // Mudanças aqui afetam o formato dos arquivos no disco: mantenha retrocompatível.
 import type { ColorKey, FontKey } from './palette'
+import type { ConflictInfo, ConflictResolution, Device } from './sync'
 export type { ColorKey, FontKey } from './palette'
 
 export const HEFT_EXT = '.heft.json'
@@ -114,6 +115,26 @@ export interface RemoteRepo {
 export interface SyncResult {
   ok: boolean
   message: string
+  /** arquivos que precisam da escolha do usuário; nada foi enviado enquanto houver algum */
+  conflicts?: ConflictInfo[]
+}
+
+export interface SyncOptions {
+  /** vault que o pedido tem em vista; se outro já estiver aberto, nada é feito */
+  root: string
+  device: Device
+  resolutions?: ConflictResolution[]
+}
+
+/** Resultado da checagem do GitHub. Ela nunca cria commit nem envia nada. */
+export interface RemoteCheck {
+  /** false = sem remote, offline ou sem acesso; `message` explica quando houver o que explicar */
+  ok: boolean
+  message?: string
+  /** o vault local foi atualizado (fast-forward, só quando não há alteração local) */
+  updated: boolean
+  /** arquivos alterados aqui e no GitHub */
+  conflicts: ConflictInfo[]
 }
 
 /** Linhas de saída de comandos longos (instalar gh, login, clone, sync). */
@@ -137,7 +158,11 @@ export interface HeftApi {
   getVault(): Promise<VaultInfo | null>
   listTree(): Promise<TreeNode[]>
   readFile(rel: string): Promise<string>
-  writeFile(rel: string, content: string): Promise<void>
+  /**
+   * `seen` é o texto do disco que o editor conhece. Se o arquivo mudou por fora desde então, a versão
+   * do disco é guardada numa cópia antes da gravação, e o caminho dela é devolvido.
+   */
+  writeFile(rel: string, content: string, seen?: string): Promise<string | void>
   createFolder(rel: string): Promise<void>
   rename(fromRel: string, toRel: string): Promise<void>
   trash(rel: string): Promise<void>
@@ -152,7 +177,8 @@ export interface HeftApi {
   gitStatus(): Promise<GitStatus>
   gitInit(): Promise<void>
   ghCreateRepo(name: string, isPrivate: boolean): Promise<SyncResult>
-  sync(): Promise<SyncResult>
+  sync(options: SyncOptions): Promise<SyncResult>
+  checkRemote(): Promise<RemoteCheck>
   onProcessLog(cb: (log: ProcessLog) => void): () => void
   /** device code do `gh auth login --web`, para mostrar ao usuário */
   onGhLoginCode(cb: (code: string) => void): () => void
@@ -196,6 +222,7 @@ export const IPC = {
   gitInit: 'git:init',
   ghCreateRepo: 'gh:create-repo',
   sync: 'git:sync',
+  checkRemote: 'git:check-remote',
   processLog: 'proc:log',
   openExternal: 'app:open-external',
   menu: 'app:menu'
@@ -231,7 +258,7 @@ export function parseDocument(raw: string): HeftDocument {
   // posiciona no canvas na primeira abertura (boards sem elemento são posicionados).
   const legacy = data.board
   if (!data.boards && legacy && Array.isArray(legacy.lists) && legacy.lists.some((l) => l.cards?.length)) {
-    boards[cryptoId()] = { title: 'Board', lists: legacy.lists }
+    boards[cryptoId()] = { ...legacy, title: legacy.title || 'Board', lists: legacy.lists }
   }
   const { board: _legacyBoard, visualView: _legacyView, ...rest } = data
   void _legacyBoard

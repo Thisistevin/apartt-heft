@@ -1,6 +1,6 @@
 import { app, BrowserWindow, ipcMain, Menu, shell, nativeTheme } from 'electron'
 import { join } from 'node:path'
-import { IPC, type MenuAction } from '../shared/types'
+import { IPC, type MenuAction, type SyncOptions } from '../shared/types'
 import * as vault from './vault'
 import * as github from './github'
 
@@ -114,7 +114,7 @@ function registerIpc(): void {
   h(IPC.getVault, () => vault.getVault())
   h(IPC.listTree, () => vault.listTree())
   h(IPC.readFile, (_e, rel: string) => vault.readFile(rel))
-  h(IPC.writeFile, (_e, rel: string, content: string) => vault.writeFile(rel, content))
+  h(IPC.writeFile, (_e, rel: string, content: string, seen?: string) => vault.writeFile(rel, content, seen))
   h(IPC.createFolder, (_e, rel: string) => vault.createFolder(rel))
   h(IPC.rename, (_e, from: string, to: string) => vault.rename(from, to))
   h(IPC.trash, (_e, rel: string) => vault.trash(rel))
@@ -133,7 +133,13 @@ function registerIpc(): void {
   h(IPC.ghCreateRepo, (_e, name: string, isPrivate: boolean) =>
     github.ghCreateRepo(vault.requireRoot(), name, isPrivate, log)
   )
-  h(IPC.sync, () => github.sync(vault.requireRoot(), log))
+  h(IPC.sync, (_e, options: SyncOptions) => {
+    const root = vault.requireRoot()
+    // O envio automático de um vault não pode valer para outro aberto nesse meio-tempo.
+    if (options?.root !== root) throw new Error('O vault aberto mudou. Sincronize de novo.')
+    return github.sync(root, options, log)
+  })
+  h(IPC.checkRemote, () => github.checkRemote(vault.requireRoot()))
   h(IPC.openExternal, (_e, url: string) => {
     if (/^https?:\/\//.test(url)) return shell.openExternal(url)
     return undefined

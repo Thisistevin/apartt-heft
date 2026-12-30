@@ -56,7 +56,7 @@ export function useFileOps(deps: Deps): FileOps {
     const d = ref.current
     const path = uniquePath(allPathsLower(d.rawTree), dir, base)
     try {
-      await window.heft.writeFile(path, serializeDocument(newDocument()))
+      await window.heft.writeFile(path, serializeDocument(newDocument()), '')
     } catch (e) {
       fail('Não foi possível criar o sketch', e)
       return null
@@ -204,7 +204,7 @@ export function useFileOps(deps: Deps): FileOps {
         if (!taken.has(sub.toLowerCase())) await window.heft.createFolder(sub)
       }
       const path = joinPath(dir, name + HEFT_EXT)
-      await window.heft.writeFile(path, serializeDocument(newDocument()))
+      await window.heft.writeFile(path, serializeDocument(newDocument()), '')
       d.reveal(dir)
       d.tabs.open(path)
       d.setSelected(path)

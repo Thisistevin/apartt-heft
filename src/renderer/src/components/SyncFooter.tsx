@@ -4,12 +4,14 @@ import { IconBranch, IconDown, IconLog, IconSync, IconUp } from './Icons'
 interface Props {
   status: GitStatus | null
   syncing: boolean
+  /** arquivos que mudaram aqui e no GitHub */
+  conflicts: number
   logOpen: boolean
   onSync: () => void
   onToggleLog: () => void
 }
 
-export default function SyncFooter({ status, syncing, logOpen, onSync, onToggleLog }: Props): React.JSX.Element {
+export default function SyncFooter({ status, syncing, conflicts, logOpen, onSync, onToggleLog }: Props): React.JSX.Element {
   let label: React.ReactNode
   let hint: string
 
@@ -28,6 +30,11 @@ export default function SyncFooter({ status, syncing, logOpen, onSync, onToggleL
       <span className="git-line">
         <IconBranch />
         <span className="git-branch">{status.branch ?? '—'}</span>
+        {conflicts > 0 && (
+          <span className="git-pill danger" title="Arquivos alterados aqui e no GitHub: sincronize para escolher">
+            {conflicts} {conflicts === 1 ? 'conflito' : 'conflitos'}
+          </span>
+        )}
         {status.dirty > 0 && (
           <span className="git-pill" title="Arquivos com alterações">
             {status.dirty} {status.dirty === 1 ? 'alteração' : 'alterações'}
