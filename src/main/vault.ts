@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto'
-import { watch, type FSWatcher } from 'node:fs'
+import { existsSync, watch, type FSWatcher } from 'node:fs'
 import { lstat, mkdir, open, readdir, readFile as readText, realpath, rename as move, stat, unlink, writeFile as writeText } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep, win32 } from 'node:path'
 import { dialog, shell, type BrowserWindow } from 'electron'
 import { AGENTS_FILE, AGENTS_GUIDE } from './agentsGuide'
+import { conflictCopyPath, sameContent } from '../shared/sync'
 import { newDocument, serializeDocument, type TreeNode, type VaultChangeEvent, type VaultInfo } from '../shared/types'
 
 type OnChange = (e: VaultChangeEvent) => void
@@ -70,11 +71,16 @@ async function resolveSafe(rel: string, vault = requireVault()): Promise<string>
   return target
 }
 
-async function mutate(operation: (vault: OpenVault) => Promise<void>): Promise<void> {
-  const vault = requireVault()
-  const result = pendingMutation.then(() => operation(vault))
-  pendingMutation = result.catch(() => undefined)
+/** Roda sem nenhuma gravação do app ao mesmo tempo (o git também passa por aqui ao trocar arquivos). */
+export async function exclusive<T>(operation: () => Promise<T>): Promise<T> {
+  const result = pendingMutation.then(operation)
+  pendingMutation = result.then(() => undefined, () => undefined)
   return result
+}
+
+async function mutate<T>(operation: (vault: OpenVault) => Promise<T>): Promise<T> {
+  const vault = requireVault()
+  return exclusive(() => operation(vault))
 }
 
 async function chooseDirectory(win: BrowserWindow | null, title: string): Promise<string | null> {
@@ -211,12 +217,21 @@ export async function readFile(rel: string): Promise<string> {
   return readText(await resolveSafe(rel), 'utf8')
 }
 
-export async function writeFile(rel: string, content: string): Promise<void> {
+export async function writeFile(rel: string, content: string, seen?: string): Promise<string | void> {
   return mutate(async (vault) => {
     const path = await resolveSafe(rel, vault)
     const parent = dirname(path)
     await mkdir(parent, { recursive: true })
     const existing = await inspect(path)
+    // O arquivo mudou por fora (ex.: baixado do GitHub) durante a edição: guarda essa versão antes de gravar.
+    let copy: string | undefined
+    if (seen !== undefined && existing) {
+      const disk = await readText(path, 'utf8')
+      if (!sameContent(rel, disk, seen) && !sameContent(rel, disk, content)) {
+        copy = conflictCopyPath(rel, 'outra versão', new Date(), (p) => existsSync(join(vault.realRoot, p)))
+        await writeText(await resolveSafe(copy, vault), disk, { flag: 'wx' })
+      }
+    }
     const temporary = join(parent, `${temporaryPrefix}${randomUUID()}.tmp`)
     const file = await open(temporary, 'wx')
     let renamed = false
@@ -236,6 +251,7 @@ export async function writeFile(rel: string, content: string): Promise<void> {
         })
       }
     }
+    return copy
   })
 }
 

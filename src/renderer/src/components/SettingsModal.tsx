@@ -1,11 +1,17 @@
+import { useState } from 'react'
 import { ACCENTS, FONTS } from '@shared/palette'
 import type { Appearance, ThemeMode } from '../lib/appearance'
+import { currentDevice, setDeviceName } from '../lib/device'
 import { IconCheck } from './Icons'
 import Segmented from './Segmented'
 import Modal from './ui/Modal'
 
 interface Props {
   appearance: Appearance
+  /** vault aberto; ausente na tela inicial */
+  vaultName?: string
+  autoSync: boolean
+  onAutoSync: (on: boolean) => void
   onClose: () => void
 }
 
@@ -16,7 +22,8 @@ const MODES: { value: ThemeMode; label: string }[] = [
 ]
 
 /** Configurações do app. Tudo aplica na hora (prévia instantânea) e é salvo no localStorage. */
-export default function SettingsModal({ appearance: a, onClose }: Props): React.JSX.Element {
+export default function SettingsModal({ appearance: a, vaultName, autoSync, onAutoSync, onClose }: Props): React.JSX.Element {
+  const [device, setDevice] = useState(() => currentDevice().name)
   return (
     <Modal
       title="Configurações"
@@ -77,6 +84,36 @@ export default function SettingsModal({ appearance: a, onClose }: Props): React.
           ))}
         </div>
         <p className="set-hint">Vale para a interface e para arquivos sem fonte própria.</p>
+      </section>
+
+      <section className="set-section">
+        <h3>Sincronização</h3>
+        <label className="field">
+          <span>Nome deste aparelho</span>
+          <input
+            value={device}
+            maxLength={40}
+            spellCheck={false}
+            onChange={(e) => {
+              setDevice(e.target.value)
+              setDeviceName(e.target.value)
+            }}
+            onBlur={() => setDevice(currentDevice().name)}
+          />
+        </label>
+        <p className="set-hint">Aparece no histórico do GitHub, para quem tiver acesso ao repositório.</p>
+        {vaultName && (
+          <>
+            <label className="check set-check">
+              <input type="checkbox" checked={autoSync} onChange={(e) => onAutoSync(e.target.checked)} />
+              <span>Enviar alterações automaticamente</span>
+            </label>
+            <p className="set-hint">
+              Só no vault "{vaultName}": cria um commit e envia ao GitHub 30 segundos depois da última alteração e ao sair da
+              janela.
+            </p>
+          </>
+        )}
       </section>
     </Modal>
   )

@@ -120,6 +120,8 @@ export interface SyncResult {
 }
 
 export interface SyncOptions {
+  /** vault que o pedido tem em vista; se outro já estiver aberto, nada é feito */
+  root: string
   device: Device
   resolutions?: ConflictResolution[]
 }
@@ -156,7 +158,11 @@ export interface HeftApi {
   getVault(): Promise<VaultInfo | null>
   listTree(): Promise<TreeNode[]>
   readFile(rel: string): Promise<string>
-  writeFile(rel: string, content: string): Promise<void>
+  /**
+   * `seen` é o texto do disco que o editor conhece. Se o arquivo mudou por fora desde então, a versão
+   * do disco é guardada numa cópia antes da gravação, e o caminho dela é devolvido.
+   */
+  writeFile(rel: string, content: string, seen?: string): Promise<string | void>
   createFolder(rel: string): Promise<void>
   rename(fromRel: string, toRel: string): Promise<void>
   trash(rel: string): Promise<void>
@@ -171,7 +177,8 @@ export interface HeftApi {
   gitStatus(): Promise<GitStatus>
   gitInit(): Promise<void>
   ghCreateRepo(name: string, isPrivate: boolean): Promise<SyncResult>
-  sync(): Promise<SyncResult>
+  sync(options: SyncOptions): Promise<SyncResult>
+  checkRemote(): Promise<RemoteCheck>
   onProcessLog(cb: (log: ProcessLog) => void): () => void
   /** device code do `gh auth login --web`, para mostrar ao usuário */
   onGhLoginCode(cb: (code: string) => void): () => void
@@ -215,6 +222,7 @@ export const IPC = {
   gitInit: 'git:init',
   ghCreateRepo: 'gh:create-repo',
   sync: 'git:sync',
+  checkRemote: 'git:check-remote',
   processLog: 'proc:log',
   openExternal: 'app:open-external',
   menu: 'app:menu'

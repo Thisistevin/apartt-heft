@@ -5,6 +5,10 @@ export const KEYS = {
   recents: 'heft.recents',
   sidebarWidth: 'heft.sidebar.width',
   sidebarVisible: 'heft.sidebar.visible',
+  deviceId: 'heft.device.id',
+  deviceName: 'heft.device.name',
+  autoSync: (root: string): string => `heft.autosync.${root}`,
+  autoSyncOffered: (root: string): string => `heft.autosync.offered.${root}`,
   tabs: (root: string): string => `heft.tabs.${root}`,
   expanded: (root: string): string => `heft.expanded.${root}`
 }

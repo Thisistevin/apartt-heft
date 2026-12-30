@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { MenuAction } from '@shared/types'
 import { titleFromPath } from '@shared/types'
+import ConflictModal from './components/ConflictModal'
 import EditorHost from './components/EditorHost'
 import GithubModal from './components/GithubModal'
 import HomeScreen from './components/HomeScreen'
@@ -12,13 +13,13 @@ import TabBar from './components/TabBar'
 import { UiProvider, useUi } from './components/ui/UiProvider'
 import { useAppearance } from './lib/appearance'
 import { flushAll, toggleActiveMode } from './lib/docStore'
-import { errMessage } from './lib/errors'
 import { allPathsLower, dirname, findNode, isInside, sketchList, visibleTree } from './lib/paths'
 import { KEYS, loadJson, saveJson } from './lib/storage'
 import { useExpanded } from './lib/useExpanded'
 import { useFileOps } from './lib/useFileOps'
 import { useGit } from './lib/useGit'
 import { useProcessLog } from './lib/useProcessLog'
+import { useSync } from './lib/useSync'
 import { useTabs } from './lib/useTabs'
 import { useVault } from './lib/useVault'
 
@@ -43,7 +44,6 @@ function Shell(): React.JSX.Element | null {
   const [modal, setModal] = useState<Modal>(null)
   const [logOpen, setLogOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const [syncing, setSyncing] = useState(false)
   const [sidebarWidth, setSidebarWidth] = useState(() => loadJson<number>(KEYS.sidebarWidth, 260))
   const [sidebarVisible, setSidebarVisible] = useState(() => loadJson<boolean>(KEYS.sidebarVisible, true))
 
@@ -139,33 +139,16 @@ function Shell(): React.JSX.Element | null {
   )
 
   // ---- sincronização ----
-  const runSync = useCallback(async () => {
-    if (!root || syncing) return
-    const st = (await git.refresh()) ?? null
-    if (!st || !st.isRepo || !st.hasRemote) {
-      setModal('publish')
-      return
-    }
-    setSyncing(true)
-    log.clear()
-    try {
-      await flushAll()
-      const r = await window.heft.sync()
-      ui.toast(
-        r.message || (r.ok ? 'Sincronizado.' : 'Falha na sincronização.'),
-        r.ok ? 'success' : 'error',
-        r.ok ? undefined : { action: { label: 'Ver log', onClick: () => setLogOpen(true) } }
-      )
-    } catch (e) {
-      ui.toast(`Falha na sincronização: ${errMessage(e)}`, 'error', {
-        action: { label: 'Ver log', onClick: () => setLogOpen(true) }
-      })
-    } finally {
-      setSyncing(false)
-      void git.refresh()
-      void vaultApi.reloadTree()
-    }
-  }, [root, syncing, git, log, ui, vaultApi])
+  const sync = useSync({
+    root,
+    active: tabs.active,
+    refreshGit: git.refresh,
+    reloadTree: vaultApi.reloadTree,
+    clearLog: log.clear,
+    showLog: () => setLogOpen(true),
+    onPublish: () => setModal('publish'),
+    ui
+  })
 
   // ---- ações do shell ----
   const newSketch = useCallback(() => void ops.createSketch(selectedDir), [ops, selectedDir])
@@ -205,7 +188,7 @@ function Shell(): React.JSX.Element | null {
         if (tabs.active) onTabClose(tabs.active)
         break
       case 'sync':
-        void runSync()
+        void sync.run()
         break
       case 'toggle-sidebar':
         setSidebarVisible((v) => !v)
@@ -241,7 +224,13 @@ function Shell(): React.JSX.Element | null {
   const closeModal = (): void => setModal(null)
 
   const settingsModal = settingsOpen ? (
-    <SettingsModal appearance={appearance} onClose={() => setSettingsOpen(false)} />
+    <SettingsModal
+      appearance={appearance}
+      vaultName={vault?.name}
+      autoSync={sync.autoSync}
+      onAutoSync={sync.setAutoSync}
+      onClose={() => setSettingsOpen(false)}
+    />
   ) : null
 
   const githubModal =
@@ -306,7 +295,8 @@ function Shell(): React.JSX.Element | null {
             platform={platform}
             creatingFolder={creatingFolder}
             gitStatus={git.status}
-            syncing={syncing}
+            syncing={sync.syncing}
+            conflicts={sync.conflictCount}
             logOpen={logOpen}
             onResize={setSidebarWidth}
             onToggle={exp.toggle}
@@ -322,7 +312,7 @@ function Shell(): React.JSX.Element | null {
             actions={treeActions}
             onNewSketch={newSketch}
             onNewFolder={newFolder}
-            onSync={() => void runSync()}
+            onSync={() => void sync.run()}
             onSwitchVault={switchVault}
             onToggleLog={() => setLogOpen((v) => !v)}
           />
@@ -354,6 +344,9 @@ function Shell(): React.JSX.Element | null {
       </div>
       {githubModal}
       {settingsModal}
+      {sync.question && (
+        <ConflictModal {...sync.question} onAnswer={sync.answer} onPostpone={sync.postpone} />
+      )}
       {modal === 'publish' && (
         <PublishModal
           vault={vault}

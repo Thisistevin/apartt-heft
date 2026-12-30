@@ -4,17 +4,25 @@ import { isMarkdownFile, markdownDocument, parseDocument, serializeDocument, typ
 const SELF_WINDOW_MS = 1000
 
 const lastWrite = new Map<string, number>()
-const inflight = new Map<string, Promise<void>>()
+const inflight = new Map<string, Promise<unknown>>()
+/** último texto do disco que o editor de cada caminho conhece */
+const seen = new Map<string, string>()
 
-/** Escreve o documento; escritas no mesmo caminho são serializadas. */
-export function saveDoc(path: string, doc: HeftDocument): Promise<void> {
+/**
+ * Escreve o documento; escritas no mesmo caminho são serializadas. Se o arquivo tinha mudado por
+ * fora, a versão do disco é guardada numa cópia e o caminho dela é devolvido.
+ */
+export function saveDoc(path: string, doc: HeftDocument): Promise<string | void> {
   const prev = inflight.get(path) ?? Promise.resolve()
   const p = prev
     .catch(() => undefined)
     .then(async () => {
       lastWrite.set(path, Date.now())
       try {
-        await window.heft.writeFile(path, isMarkdownFile(path) ? doc.markdown : serializeDocument(doc))
+        const raw = isMarkdownFile(path) ? doc.markdown : serializeDocument(doc)
+        const copy = await window.heft.writeFile(path, raw, seen.get(path))
+        seen.set(path, raw)
+        return copy
       } finally {
         lastWrite.set(path, Date.now())
       }
@@ -27,11 +35,23 @@ export function saveDoc(path: string, doc: HeftDocument): Promise<void> {
   return p
 }
 
-/** Lê o documento, esperando uma escrita pendente nesse caminho terminar. */
-export async function loadDoc(path: string): Promise<HeftDocument> {
+/** Lê o arquivo, esperando uma escrita pendente nesse caminho terminar. */
+export async function readRaw(path: string): Promise<string> {
   await inflight.get(path)?.catch(() => undefined)
-  const raw = await window.heft.readFile(path)
+  return window.heft.readFile(path)
+}
+
+export function toDoc(path: string, raw: string): HeftDocument {
   return isMarkdownFile(path) ? markdownDocument(raw) : parseDocument(raw)
+}
+
+/** O editor passou a mostrar `raw`. Chame só quando ele for mesmo adotado: `saveDoc` confia nisso. */
+export function markSeen(path: string, raw: string): void {
+  seen.set(path, raw)
+}
+
+export function isSeen(path: string, raw: string): boolean {
+  return seen.get(path) === raw
 }
 
 export function isSelfWrite(path: string): boolean {

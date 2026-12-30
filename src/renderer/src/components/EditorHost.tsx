@@ -1,8 +1,9 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import type { FontKey } from '@shared/palette'
 import { isMarkdownFile, titleFromPath, type EditorMode, type HeftDocument } from '@shared/types'
 import type { EditorProps, Theme } from '../editors/types'
-import { fingerprint, isSelfWrite, loadDoc, registerHost, saveDoc } from '../lib/docStore'
+import { fingerprint, isSeen, isSelfWrite, markSeen, readRaw, registerHost, saveDoc, toDoc } from '../lib/docStore'
 import { errMessage } from '../lib/errors'
 import { getMdFont, setMdFont } from '../lib/mdFonts'
 import { dirname } from '../lib/paths'
@@ -59,9 +60,16 @@ export default function EditorHost(props: Props): React.JSX.Element {
     const fp = fingerprint(d)
     try {
       if (fp !== baseline.current) {
-        await saveDoc(path, d)
+        const copy = await saveDoc(path, d)
         baseline.current = fp
         cb.current.onSaved(path)
+        if (copy) {
+          cb.current.ui.toast(
+            `"${titleFromPath(path)}" mudou fora do editor enquanto você editava. A outra versão ficou em "${titleFromPath(copy)}".`,
+            'info',
+            { ms: 10_000 }
+          )
+        }
       }
     } catch (e) {
       dirty.current = true
@@ -88,9 +96,20 @@ export default function EditorHost(props: Props): React.JSX.Element {
   const load = useCallback(
     async (isReload: boolean): Promise<void> => {
       try {
-        const d = await loadDoc(path)
-        if (cancelled.current) return
+        const raw = await readRaw(path)
+        // edição local em andamento não é descartada: ao gravar, a versão do disco vai para uma cópia
+        if (cancelled.current || (isReload && (dirty.current || isSeen(path, raw)))) return
+        const d = toDoc(path, raw)
         const fp = fingerprint(d)
+        if (isReload && fp !== baseline.current) {
+          // Desmonta o editor antes de trocar o documento: ele entrega o que ainda não tinha subido.
+          flushSync(() => setDoc(null))
+          if (dirty.current) {
+            setDoc(docRef.current)
+            return
+          }
+        }
+        markSeen(path, raw)
         if (isReload && fp === baseline.current) return
         docRef.current = d
         baseline.current = fp
@@ -132,16 +151,18 @@ export default function EditorHost(props: Props): React.JSX.Element {
     })
   }, [path, flush, applyPatch])
 
-  // arquivo mudou no disco (ex.: git pull): recarrega se não houver edição pendente
+  // arquivo mudou no disco (ex.: baixado do GitHub): recarrega quando não houver edição pendente
   useEffect(() => {
     let t: number | undefined
+    const check = (): void => {
+      // Logo após uma gravação nossa o evento pode ser eco ou uma troca de verdade: confere depois.
+      if (dirty.current || isSelfWrite(path)) t = window.setTimeout(check, 500)
+      else void load(true)
+    }
     const off = window.heft.onVaultChanged((e) => {
       if (e.path !== path || (e.kind !== 'change' && e.kind !== 'add')) return
-      if (isSelfWrite(path) || dirty.current) return
       window.clearTimeout(t)
-      t = window.setTimeout(() => {
-        if (!dirty.current && !isSelfWrite(path)) void load(true)
-      }, 150)
+      t = window.setTimeout(check, 150)
     })
     return () => {
       off()

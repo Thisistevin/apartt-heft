@@ -553,6 +553,10 @@ input:focus-visible {
   background: var(--accent-soft);
   color: var(--accent);
 }
+.git-pill.danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
 .git-pill {
   display: inline-flex;
   align-items: center;
@@ -863,6 +867,9 @@ input:focus-visible {
 .modal-text {
   margin: 0 0 12px;
 }
+.conflict-path {
+  overflow-wrap: anywhere;
+}
 .modal-text.error {
   color: var(--danger);
 }
@@ -1098,6 +1105,9 @@ input:focus-visible {
   font-weight: 400;
   padding-bottom: 3px;
   border-bottom: 1.5px dashed var(--border);
+}
+.set-check {
+  margin-top: 16px;
 }
 .set-hint {
   margin: 8px 0 0;
