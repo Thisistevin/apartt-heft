@@ -23,14 +23,24 @@ function countWords(text: string): number {
   return text.match(/[\p{L}\p{N}][\p{L}\p{N}'’_-]*/gu)?.length ?? 0
 }
 
+/** Extras opcionais para quem embute o editor fora do app de desktop (PWA). */
+type Props = EditorProps & {
+  /** entrega a view (para uma barra de formatação própria); `null` ao desmontar */
+  onView?: (view: EditorView | null) => void
+  /** barra flutuante de cor/fonte sobre a seleção (padrão: ligada) */
+  floatingToolbar?: boolean
+}
+
 export default function MarkdownEditor({
   doc,
   theme,
   font,
   onChange,
   linkTargets,
-  onOpenLink
-}: EditorProps): React.JSX.Element {
+  onOpenLink,
+  onView,
+  floatingToolbar = true
+}: Props): React.JSX.Element {
   const hostRef = useRef<HTMLDivElement>(null)
   const viewRef = useRef<EditorView | null>(null)
   const themeCompartment = useRef(new Compartment())
@@ -73,7 +83,7 @@ export default function MarkdownEditor({
           placeholder('Comece a escrever… use [[ ]] para citar outro sketch'),
           livePreview(),
           richStyle(),
-          richToolbar(),
+          floatingToolbar ? richToolbar() : [],
           wikilinks({
             getTargets: () => latest.current.linkTargets,
             onOpen: (target) => latest.current.onOpenLink(target)
@@ -93,9 +103,11 @@ export default function MarkdownEditor({
       })
     })
     viewRef.current = view
+    onView?.(view)
 
     return () => {
       flush(false)
+      onView?.(null)
       view.destroy()
       viewRef.current = null
     }

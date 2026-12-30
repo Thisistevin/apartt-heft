@@ -462,7 +462,7 @@ export function createEngine(options: EngineOptions = {}): MobileEngine {
         const file = files.get(path) ?? emptyFile(path)
         if (file.text !== null && sameContent(path, file.text, text)) return
         checkLocalDestination(path)
-        const updated = [{ ...file, text, localSha: await blobSha(text) }]
+        const updated: CachedFile[] = [{ ...file, text, localSha: await blobSha(text) }]
         // O sync trouxe outra versão durante a edição: guarda essa versão antes de gravar por cima.
         let copy: string | undefined
         if (seen !== undefined && file.text !== null && !sameContent(path, file.text, seen)) {
